@@ -5,159 +5,325 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CAM GUARD</title>
 <style>
-:root{
-  --bg:#e9eef2; --panel:#fff; --ink:#15263a; --sub:#5b6b7c; --line:#d3dce4;
-  --ok:#0b7a75; --ok-bg:#e0f2f0; --bad:#c42f4e; --bad-bg:#fbe7eb; --warn:#9a6200; --warn-bg:#fdf0d5;
-}
+:root{--bg:#f3f4f4;--panel:#fff;--ink:#17191c;--sub:#63686f;--line:#d9dcdf;--ok:#1d7a46;--bad:#bd2c1e;--warn:#8a5a00}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
-button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px}
-button:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+button{font:inherit;cursor:pointer;border-radius:3px;border:1px solid #b9bec3;background:#fff;color:var(--ink);padding:6px 14px}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid #1f5fd6;outline-offset:2px}
 button.primary{background:var(--ink);border-color:var(--ink);color:#fff}
-.wrap{max-width:1120px;margin:0 auto;padding:16px}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header b{font-size:17px}
-header small{color:var(--sub);display:block}
+h1{font-size:20px;line-height:1.4}
+h2{font-size:14px;margin-bottom:8px}
+
+/* 시작 화면과 메뉴 화면 */
+.screen{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:32px max(24px,calc(50% - 320px))}
+.screen.gone{transform:translateY(-100%);visibility:hidden;transition:transform .45s cubic-bezier(.7,0,.2,1),visibility 0s .45s}
+#intro{z-index:10;background:var(--ink);color:#fff;align-items:flex-start}
+#intro h1{font:700 clamp(36px,8vw,64px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.01em}
+#intro p{color:#b4b9bf;font-size:16px;margin:12px 0 32px}
+#enter{background:#fff;border-color:#fff;padding:10px 36px;font-weight:700}
+#hub{z-index:9;background:radial-gradient(900px 500px at 50% -10%,#1f3a2c,transparent 70%),var(--ink);color:#fff;padding:32px max(20px,calc(50% - 540px))}
+#hub h2{font:700 30px/1.2 "Segoe UI",system-ui,sans-serif}
+#hub .lead{color:#9aa1a8;margin:4px 0 24px}
+.menu{display:flex;gap:12px;height:min(440px,64vh);min-height:340px;flex:none}
+.menu button{--a:#7df0a8;position:relative;isolation:isolate;overflow:hidden;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;padding:20px;text-align:left;color:#fff;border:1px solid #ffffff1f;border-radius:14px;background:linear-gradient(180deg,#ffffff0d,#ffffff03);transition:flex-grow .55s cubic-bezier(.2,.8,.2,1),border-color .3s,transform .4s,opacity .4s}
+/* 마우스를 따라다니는 조명 */
+.menu button::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(260px circle at var(--mx,50%) var(--my,30%),color-mix(in srgb,var(--a) 24%,transparent),transparent 70%);opacity:0;transition:opacity .35s}
+/* 아래에서 차오르는 강조선 */
+.menu button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--a);transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.7,0,.2,1)}
+.menu button:hover,.menu button:focus-visible{flex-grow:1.9;border-color:color-mix(in srgb,var(--a) 70%,transparent)}
+.menu button:hover::before,.menu button:focus-visible::before{opacity:1}
+.menu button:hover::after,.menu button:focus-visible::after{transform:scaleX(1)}
+.menu svg{position:absolute;top:calc(50% - 100px);left:50%;width:112px;height:112px;margin:0 0 0 -56px;fill:none;stroke:var(--a);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.menu button:hover svg,.menu button:focus-visible svg{transform:scale(1.18)}
+.menu .dim{stroke-opacity:.28}
+.menu b{font-size:22px;white-space:nowrap}
+.menu small{color:#9aa1a8;font-size:13px}
+#hub:has(~#app.attack) [data-go=home]{--a:#ff6a5a}
+.sweep,.spin{transform-origin:50px 50px;animation:spin 3.2s linear infinite}
+.spin{animation-duration:18s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan{animation:scan 2.4s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(-20px)}to{transform:translateY(20px)}}
+.gauge{stroke-width:5;stroke-dasharray:23 100;transform:rotate(-90deg);transform-origin:50px 50px;animation:fill 1.4s .5s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes fill{from{stroke-dasharray:0 100}}
+.bars path{stroke-width:7;transform-origin:50px 84px;animation:bar 1.8s ease-in-out infinite alternate}
+.bars path:nth-child(2){animation-delay:-.5s}
+.bars path:nth-child(3){animation-delay:-1.1s}
+.bars path:nth-child(4){animation-delay:-1.5s}
+@keyframes bar{from{transform:scaleY(.55)}}
+#hub.leaving>*{opacity:.15;transform:scale(.97);filter:blur(4px);transition:.45s}
+#hub.play h2,#hub.play .lead{animation:fade .6s .1s backwards}
+#hub.play .menu button{animation:panel .75s calc(var(--n) * 90ms) cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes panel{from{opacity:0;transform:perspective(900px) translateY(80px) rotateX(-18deg);clip-path:inset(100% 0 0 0 round 14px)}to{clip-path:inset(0 round 14px)}}
+main.enter section>*{animation:fade .55s cubic-bezier(.2,.8,.2,1) backwards}
+main.enter section>:nth-child(2){animation-delay:.08s}
+main.enter section>:nth-child(3){animation-delay:.16s}
+main.enter section>:nth-child(4){animation-delay:.24s}
+
+/* 화면 전환: 검은 판이 한 번 지나감 */
+#wipe{position:fixed;inset:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,6vw,48px);font-weight:700;transform:translateX(100%);visibility:hidden}
+#wipe.run{visibility:visible;animation:wipe .9s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes wipe{0%{transform:translateX(100%)}40%,60%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+
+/* 대시보드 */
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ink);color:#fff;padding:10px 20px}
+#brand{border:0;background:none;color:#fff;padding:0;font:700 17px "Segoe UI",system-ui,sans-serif}
+header small{color:#a6acb3;margin-left:12px}
+.top{display:flex;gap:8px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:160px minmax(0,1fr);gap:20px;max-width:1120px;margin:0 auto;padding:20px;align-items:start}
+nav{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+nav button{border:0;border-bottom:1px solid var(--line);border-left:3px solid transparent;border-radius:0;background:none;text-align:left;padding:10px;white-space:nowrap;color:var(--sub)}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected=true]{border-left-color:var(--ink);color:var(--ink);font-weight:700;background:#fff}
 section[hidden]{display:none}
-.panel{background:var(--panel);border-radius:12px;padding:18px;margin-bottom:12px}
-h2{font-size:15px;margin-bottom:10px}
-.status{border-radius:16px;background:var(--ok-bg);padding:20px;margin-bottom:12px}
-.status h1{font-size:26px;line-height:1.3;color:var(--ok)}
-.attack .status{background:var(--bad-bg)}
-.attack .status h1{color:var(--bad)}
-svg{width:100%;height:auto;display:block;margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:12px;min-width:0}
+.state{display:flex;align-items:center;gap:10px}
+.state::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--ok);flex:none}
+.attack .state::before{background:var(--bad)}
+[data-state=allowed] .state::before{background:var(--warn)}
+#mine{display:none;margin-top:10px}
+[data-state=blocked] #mine{display:inline-block}
+#chart{margin-top:0;height:130px}
+#chart rect{fill:#e5f1ea;stroke:none}
+#chart polyline{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.attack #chart polyline{stroke:var(--bad)}
+[data-state=blocked] #chart polyline{stroke:var(--ink)}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chart-head b{font-size:20px;font-variant-numeric:tabular-nums}
+.axis{display:flex;justify-content:space-between;color:var(--sub);font-size:12px}
+#timeline-panel[hidden]{display:none}
+#timeline{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#timeline li{border-top:3px solid var(--line);padding:8px 8px 0 0;color:var(--sub)}
+#timeline li.done{border-color:var(--ink);color:var(--ink)}
+#timeline b{display:block}
+#timeline span{font-size:13px;font-variant-numeric:tabular-nums}
+#subline{color:var(--sub)}
+svg{width:100%;height:auto;display:block;margin-top:12px}
 svg text{fill:var(--ink);font-size:14px}
-svg .node{fill:#fff;stroke:var(--ink);stroke-width:1.5}
-.flow{stroke:var(--ok);stroke-width:4;fill:none;stroke-dasharray:10 8;animation:move 1s linear infinite}
-@keyframes move{to{stroke-dashoffset:-18}}
-@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+svg rect{fill:#fff;stroke:#8d939a}
+.flow{stroke:var(--ok);stroke-width:2;fill:none}
 .evil{display:none}
 .attack .evil{display:block}
-.cut{stroke:var(--bad);stroke-width:4;stroke-dasharray:10 8;fill:none}
-.grid{display:grid;grid-template-columns:3fr 2fr;gap:12px}
-.grid>*{min-width:0}
-@media (max-width:760px){.grid{grid-template-columns:1fr}.status h1{font-size:20px}svg text{font-size:20px}}
-table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--sub);font-weight:500}
-.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;white-space:nowrap}
-.t-ok{background:var(--ok-bg);color:var(--ok)}.t-bad{background:var(--bad-bg);color:var(--bad)}.t-warn{background:var(--warn-bg);color:var(--warn)}
-.meter{margin:12px 0}
-.meter div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
-.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
-.attack .bar i{background:var(--bad)}
-.explain{border-left:4px solid var(--ok);padding:6px 12px;margin-bottom:8px}
-.attack .explain{border-color:var(--bad)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.note{color:var(--sub);font-size:13px}
-
-/* 시작 화면: 카메라 조리개가 닫히듯 원형으로 사라지며 대시보드가 나타남 */
-#intro{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#0d1b2c;color:#fff;clip-path:circle(150% at 50% 38%);transition:clip-path .9s cubic-bezier(.7,0,.2,1),visibility 0s}
-#intro.gone{clip-path:circle(0% at 50% 38%);visibility:hidden;transition:clip-path .9s cubic-bezier(.7,0,.2,1),visibility 0s .9s}
-#intro svg{width:min(220px,50vw);margin:0}
-.ring{fill:none;stroke:#3fd0c4;transform-origin:center;animation:spin 14s linear infinite}
-.ring.r2{stroke:#fff;opacity:.45;animation-duration:9s;animation-direction:reverse}
-.lens{fill:#3fd0c4;animation:pulse 2.4s ease-in-out infinite;transform-origin:center}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{50%{transform:scale(.78)}}
-#intro h1{font:800 clamp(40px,10vw,92px)/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;display:flex;gap:.3em;flex-wrap:wrap;justify-content:center}
-#intro h1 span{display:flex}
-#intro h1 i{font-style:normal;animation:rise .6s both;animation-delay:calc(var(--n) * 70ms)}
-@keyframes rise{from{opacity:0;transform:translateY(.5em) rotateX(-90deg)}}
-#intro p{color:#a9bfd4;font-size:17px}
-#enter{background:#3fd0c4;border:0;color:#0d1b2c;font-weight:700;padding:13px 40px;border-radius:40px;margin-top:8px}
-
-/* 메뉴와 본문 */
-.layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
-nav{display:flex;flex-direction:column;gap:6px;background:#15263a;border-radius:14px;padding:10px;position:sticky;top:16px}
-nav button{border:0;background:none;color:#a9bfd4;text-align:left;padding:12px 14px;white-space:nowrap;transition:background .2s,color .2s}
-nav button:hover{background:#ffffff14;color:#fff}
-nav button[aria-selected=true]{background:#3fd0c4;color:#0d1b2c;font-weight:700}
-#brand{border:0;background:none;padding:0;font:800 22px "Segoe UI",system-ui,sans-serif;letter-spacing:.06em}
-.top{display:flex;gap:8px;flex-wrap:wrap}
-
-/* 메뉴 선택 화면 */
-#hub{position:fixed;inset:0;z-index:9;overflow:hidden auto;display:flex;flex-direction:column;align-items:center;padding:24px;background:radial-gradient(circle at 50% 20%,#1d3b5c,#070f1a 70%);color:#fff;perspective:900px}
-#hub.gone{visibility:hidden}
-#hub::before{content:"";position:fixed;left:-50%;right:-50%;bottom:-10%;height:55%;background:linear-gradient(#3fd0c455 2px,transparent 2px) 0 0/60px 60px,linear-gradient(90deg,#3fd0c455 2px,transparent 2px) 0 0/60px 60px;transform:rotateX(68deg);transform-origin:bottom;animation:floor 1.6s linear infinite;-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000);pointer-events:none}
-@keyframes floor{to{background-position:0 60px,0 0}}
-#hub h2{font:800 clamp(28px,6vw,48px) "Segoe UI",system-ui,sans-serif;letter-spacing:.12em;margin:auto 0 6px;text-shadow:0 0 24px #3fd0c4}
-#hub>p{color:#a9bfd4;margin-bottom:34px}
-.cards{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin-bottom:auto;transform-style:preserve-3d;max-width:1100px}
-.card{width:180px;height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:20px;border:1px solid var(--c);color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 32%,#0d1b2c),#0d1b2ce6 70%);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s,box-shadow .25s}
-.card:hover,.card:focus-visible{box-shadow:0 0 46px var(--c);--lift:1;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(40px)}
-.card svg{width:64px;height:64px;margin:0;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px var(--c))}
-.card b{font-size:20px}
-.card small{color:#a9bfd4;letter-spacing:.15em}
-.play .card{animation:fly .8s calc(var(--n) * 110ms) cubic-bezier(.2,.8,.2,1) backwards}
-@keyframes fly{from{opacity:0;transform:translate3d(0,120px,-600px) rotateY(110deg)}}
-
-/* 전환 효과: 세로 띠가 차례로 올라와 화면을 덮었다가 걷힘 */
-#warp{position:fixed;inset:0;z-index:20;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#06111e}
-#warp.in,#warp.out{visibility:visible}
-#warp i{position:absolute;top:0;bottom:0;left:calc(var(--n) * 16.66%);width:16.8%;background:var(--c);transform:scaleY(0)}
-#warp.in i{transform-origin:bottom;animation:grow .4s calc(var(--n) * 50ms) cubic-bezier(.7,0,.2,1) forwards}
-#warp.out i{transform-origin:top;animation:grow .35s calc(var(--n) * 50ms) cubic-bezier(.7,0,.2,1) reverse both}
-@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-#warp b,#warp span{position:relative;opacity:0}
-#warp b{font:900 clamp(40px,11vw,130px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-align:center}
-#warp span{font-size:22px;font-weight:700}
-#warp.in b,#warp.in span{animation:slam .35s .35s cubic-bezier(.2,.8,.2,1) forwards}
-#warp.out b,#warp.out span{animation:slam .25s reverse both}
-@keyframes slam{from{opacity:0;transform:scale(2.4);letter-spacing:.5em}to{opacity:1;transform:none}}
-main.enter section>*,main.enter .grid>*{animation:flip .7s cubic-bezier(.2,.8,.2,1) backwards}
-main.enter section>:nth-child(2),main.enter .grid>:nth-child(2){animation-delay:.12s}
-main.enter section>:nth-child(3){animation-delay:.24s}
-@keyframes flip{from{opacity:0;transform:perspective(800px) rotateX(-35deg) translateY(60px)}}
-
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--sub);font-weight:400;font-size:13px}
+tr:last-child td{border-bottom:0}
+td{font-variant-numeric:tabular-nums}
+.tag{font-weight:700;white-space:nowrap}
+.t-ok{color:var(--ok)}.t-bad{color:var(--bad)}.t-warn{color:var(--warn)}
+.attack .now{color:var(--bad);font-weight:700}
+.note{color:var(--sub);font-size:13px;margin-top:8px}
 @media (max-width:760px){
-  .layout{grid-template-columns:minmax(0,1fr)}
-  nav{flex-direction:row;overflow-x:auto;position:static}
-  .cards{gap:12px}
-  .card{width:140px;height:150px}
-  .card svg{width:44px;height:44px}
+  .menu{flex-direction:column;height:auto;min-height:0;gap:10px}
+  .menu button{flex:none;height:88px;justify-content:center;padding:14px 18px}
+  .menu svg{top:50%;left:auto;right:16px;width:60px;height:60px;margin:-30px 0 0}
+  .layout{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}
+  nav{flex-direction:row;overflow-x:auto;border:0}
+  nav button{border-left:0;border-bottom:3px solid transparent}
+  nav button[aria-selected=true]{border-bottom-color:var(--ink)}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  svg text{font-size:22px}
+  #timeline{grid-template-columns:minmax(0,1fr)}
+  #timeline li{border-top:0;border-left:3px solid var(--line);padding:4px 0 8px 10px}
+  header small{display:none}
 }
+
+/* 시작 화면: START 버튼이 그대로 커져서 다음 화면이 됨 */
+#intro{transition:opacity .4s}
+#intro.gone{transform:none;opacity:0;visibility:hidden;transition:none}
+#intro>*{flex:none}
+#intro.leaving>:not(#enter){opacity:0;transform:scale(1.08);filter:blur(6px);transition:.45s ease-in}
+#enter{position:relative;overflow:hidden;isolation:isolate;padding:14px 56px;letter-spacing:.24em;text-indent:.24em;transition:letter-spacing .3s,box-shadow .3s}
+#enter::before{content:"";position:absolute;inset:0;z-index:-1;background:#7df0a8;transform:scaleX(0);transform-origin:right;transition:transform .4s cubic-bezier(.7,0,.2,1)}
+#enter:hover,#enter:focus-visible{letter-spacing:.36em;text-indent:.36em;box-shadow:0 8px 30px #7df0a840}
+#enter:hover::before,#enter:focus-visible::before{transform:scaleX(1);transform-origin:left}
+#morph{position:fixed;z-index:15;pointer-events:none;visibility:hidden}
+#morph.show{visibility:visible;transition:left .6s,top .6s,width .6s,height .6s,border-radius .6s;transition-timing-function:cubic-bezier(.76,0,.18,1)}
+#morph.fade{opacity:0;transition:opacity .35s}
+#intro h1{display:flex;flex-wrap:wrap;gap:0 .28em}
+#intro h1 span{display:flex;overflow:hidden}
+#intro h1 i{font-style:normal;animation:rise .7s calc(var(--n) * 60ms) cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes rise{from{transform:translateY(105%)}}
+#intro p{animation:fade .6s .6s backwards}
+#enter{animation:fade .6s .9s backwards}
+#flowart{max-width:640px;margin:0 0 32px;flex:none;animation:fade .8s .75s backwards}
+#flowart text{fill:#fff;font-size:15px}
+#flowart rect{fill:none;stroke:inherit}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}}
+@media (max-width:760px){#flowart text{font-size:22px}}
 @media (prefers-reduced-motion:reduce){
-  #intro,#intro.gone{transition:none}
-  #intro *,#hub::before,.play .card,main.enter *{animation:none!important}
+  .screen.gone,#intro,#intro.gone,#enter,#enter::before{transition:none}
+  #intro *,#hub *,main.enter *{animation:none!important}
+  .menu button,.menu svg{transition:none}
+  .pkt{display:none}
 }
+
+/* 대시보드 페이지: 메뉴 화면과 같은 어두운 톤. --a는 페이지별 강조색 */
+body{background:#17191c}
+#app{--ink:#eef1f3;--sub:#9aa1a8;--line:#ffffff17;--ok:#7df0a8;--bad:#ff6a5a;--warn:#ffcd70;--a:#7df0a8;--dot:var(--ok);min-height:100vh;color:var(--ink);background:radial-gradient(900px 460px at 65% -60px,color-mix(in srgb,var(--a) 20%,transparent),transparent 70%),#17191c}
+#app[data-page=block]{--a:#ff8d80}
+#app[data-page=camera]{--a:#86b8ff}
+#app[data-page=system]{--a:#c3a6ff}
+#app[data-page=test]{--a:#ffcd70}
+#app.attack{--dot:var(--bad)}
+#app.attack[data-page=home]{--a:#ff6a5a}
+#app[data-state=allowed]{--dot:var(--warn)}
+#app header{background:#ffffff08;border-bottom:1px solid var(--line);padding:12px 24px}
+#app button{background:#ffffff0d;border-color:#ffffff26;color:var(--ink);border-radius:8px;transition:border-color .2s,background .2s}
+#app button:hover{border-color:var(--a)}
+#app #brand{background:none;border:0;letter-spacing:.04em}
+#app nav{border:0;gap:6px;position:sticky;top:16px}
+#app nav button{background:none;border:1px solid transparent;color:var(--sub);padding:11px 14px}
+#app nav button:hover{color:#fff;background:#ffffff0a}
+#app nav button[aria-selected=true]{color:#fff;background:color-mix(in srgb,var(--a) 15%,transparent);border-color:color-mix(in srgb,var(--a) 55%,transparent);box-shadow:inset 3px 0 0 var(--a)}
+#app .panel{background:radial-gradient(320px circle at var(--mx,-400px) var(--my,-400px),color-mix(in srgb,var(--a) 13%,transparent),transparent 70%),linear-gradient(180deg,#ffffff0b,#ffffff04);border:1px solid var(--line);border-radius:14px;padding:20px;transition:border-color .3s}
+#app .panel:hover{border-color:color-mix(in srgb,var(--a) 45%,transparent)}
+#app h2{font-size:15px;margin-bottom:12px}
+#app .state::before{background:var(--dot);animation:ping 1.5s ease-out infinite}
+@keyframes ping{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--dot) 70%,transparent)}to{box-shadow:0 0 0 11px transparent}}
+#app svg rect{fill:#22262a;stroke:#ffffff33;rx:10px}
+#app .flow{stroke-dasharray:10 7;animation:flow .9s linear infinite;filter:drop-shadow(0 0 4px var(--ok))}
+@keyframes flow{to{stroke-dashoffset:-17}}
+#app[data-state=leaking] #evil-line,#app[data-state=allowed] #evil-line{stroke-dasharray:10 7;animation:flow .35s linear infinite;filter:drop-shadow(0 0 5px var(--bad))}
+#app #gate{fill:#fff;stroke:#fff;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--dot) 80%,transparent))}
+#app #chart rect{fill:#7df0a818;stroke:none;rx:0}
+#app #area{fill:var(--ok);opacity:.13}
+#app #chart polyline{stroke:var(--ok);filter:drop-shadow(0 0 4px var(--ok))}
+#app.attack #area{fill:var(--bad)}
+#app.attack #chart polyline{stroke:var(--bad);filter:drop-shadow(0 0 4px var(--bad))}
+#app[data-state=blocked] #area{fill:var(--ok)}
+#app[data-state=blocked] #chart polyline{stroke:var(--ok);filter:drop-shadow(0 0 4px var(--ok))}
+#app #timeline li.done{border-color:var(--a);animation:fade .45s}
+#app #events tr:first-child{animation:fade .5s}
+.tiles,.dials,.goals,.cam{display:grid;gap:12px;margin-bottom:12px}
+.tiles,.dials{grid-template-columns:repeat(3,minmax(0,1fr))}
+.goals{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.cam{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#app .tiles>*,#app .dials>*,#app .goals>*,#app .cam>*{margin:0}
+.tiles strong{display:block;font-size:42px;line-height:1.2;color:var(--a);font-variant-numeric:tabular-nums}
+.tiles span{color:var(--sub);font-size:13px}
+.view{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:270px}
+.view svg{width:190px;margin:0 0 12px;fill:none;stroke:var(--a);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--a) 60%,transparent))}
+.view .dim{stroke-opacity:.3}
+.view p{color:var(--sub);font-size:13px;text-align:center}
+.dials .panel{text-align:center}
+.dial{position:relative;width:min(150px,100%);margin:0 auto}
+#app .dial svg{margin:0;fill:none;stroke-width:8;stroke-linecap:round;transform:rotate(-90deg)}
+.dial .track{stroke:#ffffff14}
+.dial .value{stroke:var(--a);filter:drop-shadow(0 0 5px var(--a));animation:dial 1.3s .15s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes dial{from{stroke-dasharray:0 100}}
+.dial strong{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px}
+.dials span{display:block;color:var(--sub);font-size:13px;margin-top:8px}
+.goal span{color:var(--sub);font-size:13px}
+.goal strong{display:block;font-size:30px;line-height:1.4;color:var(--a)}
+.goal i{display:block;height:4px;border-radius:2px;margin:12px 0 6px;background:linear-gradient(90deg,#ffffff12 35%,color-mix(in srgb,var(--a) 70%,transparent) 50%,#ffffff12 65%) 0 0/300% 100%;animation:wait 2.2s linear infinite}
+@keyframes wait{from{background-position:100% 0}to{background-position:0 0}}
+main.enter .tiles>*,main.enter .dials>*,main.enter .goals>*,main.enter .cam>*{animation:fade .55s cubic-bezier(.2,.8,.2,1) backwards}
+main.enter section>div>:nth-child(2){animation-delay:.09s}
+main.enter section>div>:nth-child(3){animation-delay:.18s}
+main.enter .goals>:nth-child(4){animation-delay:.27s}
+main.enter .goals>:nth-child(5){animation-delay:.36s}
+@media (max-width:760px){
+  .dials,.cam{grid-template-columns:minmax(0,1fr)}
+  .tiles strong{font-size:30px}
+  #app nav{position:static}
+  #app nav button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--a)}
+  #app header{padding:10px 14px}
+}
+@media (prefers-reduced-motion:reduce){#app *,#app *::before{animation:none!important}}
 </style>
 </head>
 <body>
-<div id="intro">
-  <svg viewBox="0 0 200 200" aria-hidden="true">
-    <circle class="ring" cx="100" cy="100" r="92" stroke-width="3" stroke-dasharray="90 30"/>
-    <circle class="ring r2" cx="100" cy="100" r="72" stroke-width="8" stroke-dasharray="20 14"/>
-    <circle class="ring" cx="100" cy="100" r="50" stroke-width="2"/>
-    <circle class="lens" cx="100" cy="100" r="26"/>
+<div id="intro" class="screen">
+  <h1 aria-label="CAM GUARD"><span aria-hidden="true"><i style="--n:0">C</i><i style="--n:1">A</i><i style="--n:2">M</i></span><span aria-hidden="true"><i style="--n:3">G</i><i style="--n:4">U</i><i style="--n:5">A</i><i style="--n:6">R</i><i style="--n:7">D</i></span></h1>
+  <p>집 안 카메라가 영상을 어디로 보내는지 감시합니다.</p>
+  <svg id="flowart" viewBox="0 0 640 205" role="img" aria-label="내 휴대폰으로 가는 영상은 통과하고, 낯선 서버로 가는 전송은 게이트웨이에서 차단되는 모습">
+    <defs><radialGradient id="halo"><stop offset="0" stop-color="#5ee08f" stop-opacity=".28"/><stop offset="1" stop-color="#5ee08f" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="300" cy="95" r="92" fill="url(#halo)"/>
+    <g fill="none" stroke-width="1.5">
+      <path d="M94 95H346C440 95 440 40 540 40" stroke="#ffffff" stroke-opacity=".16"/>
+      <path d="M346 95C440 95 440 150 540 150" stroke="#ff6a5a" stroke-opacity=".45" stroke-dasharray="3 6"/>
+    </g>
+    <g class="pkt" fill="none" stroke="#7df0a8" stroke-linecap="round">
+      <path d="M94 95H346C440 95 440 40 540 40" pathLength="100" stroke-width="2" stroke-opacity="0.25" stroke-dasharray="26 200"><animate attributeName="stroke-dashoffset" from="26" to="-104" dur="2.6s" begin="0s" repeatCount="indefinite"/></path>
+      <path d="M94 95H346C440 95 440 40 540 40" pathLength="100" stroke-width="3" stroke-opacity="0.6" stroke-dasharray="14 200"><animate attributeName="stroke-dashoffset" from="14" to="-116" dur="2.6s" begin="0s" repeatCount="indefinite"/></path>
+      <path d="M94 95H346C440 95 440 40 540 40" pathLength="100" stroke-width="5" stroke-opacity="1" stroke-dasharray="4 200"><animate attributeName="stroke-dashoffset" from="4" to="-126" dur="2.6s" begin="0s" repeatCount="indefinite"/></path>
+      <path d="M94 95H346C440 95 440 40 540 40" pathLength="100" stroke-width="2" stroke-opacity="0.25" stroke-dasharray="26 200"><animate attributeName="stroke-dashoffset" from="26" to="-104" dur="2.6s" begin="-1.3s" repeatCount="indefinite"/></path>
+      <path d="M94 95H346C440 95 440 40 540 40" pathLength="100" stroke-width="3" stroke-opacity="0.6" stroke-dasharray="14 200"><animate attributeName="stroke-dashoffset" from="14" to="-116" dur="2.6s" begin="-1.3s" repeatCount="indefinite"/></path>
+      <path d="M94 95H346C440 95 440 40 540 40" pathLength="100" stroke-width="5" stroke-opacity="1" stroke-dasharray="4 200"><animate attributeName="stroke-dashoffset" from="4" to="-126" dur="2.6s" begin="-1.3s" repeatCount="indefinite"/></path>
+    </g>
+    <g class="pkt">
+      <circle r="5" fill="#ff6a5a" opacity="0">
+        <animateMotion dur="3.2s" repeatCount="indefinite" path="M94 95H346C393 95 417 109 441 122.5" calcMode="spline" keyPoints="0;1;1" keyTimes="0;0.6;1" keySplines=".45 0 .4 1;0 0 1 1"/>
+        <animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.08;0.6;0.66;1"/>
+      </circle>
+      <circle cx="441" cy="122.5" r="6" fill="none" stroke="#ff6a5a" stroke-width="2" opacity="0">
+        <animate attributeName="r" dur="3.2s" repeatCount="indefinite" values="6;6;30;30" keyTimes="0;0.6;0.9;1"/>
+        <animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" values="0;0;1;0;0" keyTimes="0;0.59;0.61;0.9;1"/>
+      </circle>
+    </g>
+    <circle cx="441" cy="122.5" r="10" fill="#17191c" stroke="#ff6a5a" stroke-width="1.5"/>
+    <path d="M437 118.500l8 8M445 118.500l-8 8" stroke="#ff6a5a" stroke-width="2" stroke-linecap="round"/>
+    <g fill="#1f2226" stroke="#ffffff" stroke-opacity=".22">
+      <circle cx="60" cy="95" r="34"/>
+      <circle cx="570" cy="40" r="30"/>
+      <circle cx="570" cy="150" r="30" stroke="#ff6a5a" stroke-opacity=".7"/>
+    </g>
+    <g fill="none" stroke="#7df0a8">
+      <circle cx="300" cy="95" r="58" stroke-opacity=".5" stroke-dasharray="2 8"><animateTransform class="pkt" attributeName="transform" type="rotate" from="0 300 95" to="360 300 95" dur="24s" repeatCount="indefinite"/></circle>
+      <circle class="pkt" cx="300" cy="95" r="46"><animate attributeName="r" values="46;72" dur="2.6s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".6;0" dur="2.6s" repeatCount="indefinite"/></circle>
+    </g>
+    <circle cx="300" cy="95" r="46" fill="#fff"/>
+    <g transform="translate(277.2 72.2) scale(1.9)" fill="none" stroke="#17191c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></g>
+    <g transform="translate(43.2 78.2) scale(1.4)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></g>
+    <g transform="translate(555 25) scale(1.25)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></g>
+    <g transform="translate(555 135) scale(1.25)" fill="none" stroke="#ff6a5a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.500h.01M8 16.500h.01"/></g>
+    <g text-anchor="middle">
+      <text x="60" y="150">카메라</text>
+      <text x="300" y="178" style="font-weight:700">CAM GUARD</text>
+      <text x="570" y="90">내 휴대폰</text>
+      <text x="570" y="199" style="fill:#ff8d80">낯선 서버</text>
+    </g>
   </svg>
-  <h1 aria-label="CAM GUARD"><span aria-hidden="true"><i style="--n:1">C</i><i style="--n:2">A</i><i style="--n:3">M</i></span><span aria-hidden="true"><i style="--n:4">G</i><i style="--n:5">U</i><i style="--n:6">A</i><i style="--n:7">R</i><i style="--n:8">D</i></span></h1>
-  <p>Your camera sends only where you allow.</p>
   <button id="enter">START</button>
 </div>
 
-<div id="hub">
+<div id="hub" class="screen">
   <h2>CAM GUARD</h2>
-  <p>보고 싶은 메뉴를 선택하세요</p>
-  <div class="cards">
-    <button class="card" data-go="home" style="--c:#3fd0c4;--n:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><b>홈</b><small>HOME</small></button>
-    <button class="card" data-go="block" style="--c:#ff5c7a;--n:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 9l6 6M15 9l-6 6"/></svg><b>차단 관리</b><small>BLOCK</small></button>
-    <button class="card" data-go="camera" style="--c:#6ea8ff;--n:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><b>카메라</b><small>CAMERA</small></button>
-    <button class="card" data-go="system" style="--c:#c08bff;--n:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><b>시스템</b><small>SYSTEM</small></button>
-    <button class="card" data-go="test" style="--c:#ffc14d;--n:4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18h17M8 17v-5M13 17V7M18 17v-8"/></svg><b>실험 결과</b><small>REPORT</small></button>
+  <p class="lead">거실 카메라 1대를 감시하고 있습니다.</p>
+  <div class="menu">
+    <button data-go="home" style="--n:1">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dim" cx="50" cy="50" r="42"/><circle class="dim" cx="50" cy="50" r="27"/><circle cx="50" cy="50" r="5"/><path class="sweep" d="M50 50L50 8A42 42 0 0 1 86 29"/></svg>
+      <b>홈</b><small>정상 통신 중</small>
+    </button>
+    <button data-go="block" style="--n:2;--a:#ff8d80">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="spin dim" cx="50" cy="50" r="44" stroke-dasharray="4 9"/><path d="M50 20l24 9v18c0 16-10 26-24 33-14-7-24-17-24-33V29z"/><path d="M42 41l16 16M58 41L42 57"/></svg>
+      <b>차단 관리</b><small>차단 1건, 허용 1건</small>
+    </button>
+    <button data-go="camera" style="--n:3;--a:#86b8ff">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 30V14h16M70 14h16v16M86 70v16H70M30 86H14V70"/><circle class="dim" cx="50" cy="50" r="20"/><circle cx="50" cy="50" r="8"/><path class="scan" d="M20 50h60"/></svg>
+      <b>카메라</b><small>거실 카메라 연결됨</small>
+    </button>
+    <button data-go="system" style="--n:4;--a:#c3a6ff">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dim" cx="50" cy="50" r="38" stroke-width="5"/><circle class="gauge" cx="50" cy="50" r="38" pathLength="100"/><path d="M38 38h24v24H38zM45 30v8M55 30v8M45 62v8M55 62v8M30 45h8M30 55h8M62 45h8M62 55h8"/></svg>
+      <b>시스템</b><small>CPU 23%, 52℃</small>
+    </button>
+    <button data-go="test" style="--n:5;--a:#ffcd70">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path class="dim" d="M12 84h76"/><g class="bars"><path d="M24 80V54"/><path d="M41 80V34"/><path d="M59 80V46"/><path d="M76 80V22"/></g></svg>
+      <b>실험 결과</b><small>5개 항목 측정 전</small>
+    </button>
   </div>
 </div>
 
-<div id="warp" aria-hidden="true">
-  <i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i>
-  <b></b><span></span>
-</div>
+<div id="wipe" aria-hidden="true"></div>
+<div id="morph" aria-hidden="true"></div>
 
-<div class="wrap" id="app">
+<div id="app" data-page="home">
   <header>
-    <div><button id="brand" title="시작 화면 다시 보기">CAM GUARD</button><small>화면 초안입니다. 모든 숫자와 주소는 예시예요.</small></div>
-    <div class="top"><button id="menu">전체 메뉴</button><button class="primary" id="demo">유출 상황 시연하기</button></div>
+    <div><button id="brand" title="시작 화면으로">CAM GUARD</button><small>예시 데이터</small></div>
+    <div class="top"><button id="menu">전체 메뉴</button><button id="demo">유출 시연</button></div>
   </header>
 
   <div class="layout">
@@ -171,160 +337,328 @@ main.enter section>:nth-child(3){animation-delay:.24s}
   <main>
 
   <section id="home">
-    <div class="status" aria-live="polite">
-      <h1 id="headline">카메라가 정상적으로 통신하고 있어요</h1>
-      <p id="subline">지금 내 휴대폰 한 곳에만 영상을 보내는 중입니다.</p>
-      <svg viewBox="0 0 900 230" role="img" aria-label="카메라에서 게이트웨이를 거쳐 목적지로 가는 연결 지도">
-        <path class="flow" d="M180 115H360"/>
-        <path class="flow" d="M540 100C620 100 620 50 700 50"/>
+    <div class="panel" aria-live="polite">
+      <h1 class="state" id="headline">정상 통신 중</h1>
+      <p id="subline">영상은 내 휴대폰으로만 나가고 있습니다.</p>
+      <button id="mine" data-mine>내가 한 거예요</button>
+      <svg viewBox="0 0 900 220" role="img" aria-label="카메라에서 게이트웨이를 거쳐 목적지로 가는 연결">
+        <path class="flow" d="M180 110H360"/>
+        <path class="flow" d="M540 110H620V50H710"/>
         <g class="evil">
-          <path class="cut" d="M540 130C620 130 620 180 700 180"/>
-          <circle cx="620" cy="156" r="17" fill="#c42f4e"/>
-          <path d="M612 148l16 16M628 148l-16 16" stroke="#fff" stroke-width="4"/>
-          <rect class="node" x="700" y="148" width="190" height="64" rx="10" style="stroke:#c42f4e"/>
-          <text x="795" y="176" text-anchor="middle">처음 보는 서버</text>
-          <text x="795" y="198" text-anchor="middle">203.0.113.45</text>
+          <path id="evil-line" d="M620 110V170H710" fill="none" stroke="#ff6a5a" stroke-width="2"/>
+          <path id="evil-x" d="M650 160l20 20M670 160l-20 20" stroke="#ff6a5a" stroke-width="4"/>
+          <rect x="710" y="140" width="180" height="60" style="stroke:#ff6a5a"/>
+          <text x="800" y="166" text-anchor="middle">203.0.113.45</text>
+          <text id="evil-label" x="800" y="188" text-anchor="middle" style="fill:#ff6a5a">차단됨</text>
         </g>
-        <rect class="node" x="10" y="83" width="170" height="64" rx="10"/>
-        <text x="95" y="121" text-anchor="middle">거실 카메라</text>
-        <rect class="node" x="360" y="73" width="180" height="84" rx="10" style="fill:#15263a"/>
-        <text x="450" y="121" text-anchor="middle" style="fill:#fff">게이트웨이</text>
-        <rect class="node" x="700" y="18" width="190" height="64" rx="10"/>
-        <text x="795" y="56" text-anchor="middle">내 휴대폰</text>
+        <rect x="10" y="80" width="170" height="60"/>
+        <text x="95" y="116" text-anchor="middle">거실 카메라</text>
+        <rect id="gate" x="360" y="80" width="180" height="60"/>
+        <text x="450" y="116" text-anchor="middle" style="fill:#17191c;font-weight:700">게이트웨이</text>
+        <rect x="710" y="20" width="180" height="60"/>
+        <text x="800" y="56" text-anchor="middle">내 휴대폰</text>
       </svg>
+    </div>
+
+    <div class="panel">
+      <div class="chart-head"><h2>외부로 보내는 양</h2><b id="speed">0.4 Mbps</b></div>
+      <svg id="chart" viewBox="0 0 590 160" preserveAspectRatio="none" role="img" aria-label="최근 30초 전송량 그래프. 초록 띠는 평소 범위">
+        <rect x="0" y="128" width="590" height="24"/>
+        <polygon id="area" points=""/>
+        <polyline id="line" points=""/>
+      </svg>
+      <div class="axis"><span>30초 전</span><span>초록 띠: 평소 범위 0.2~0.8 Mbps</span><span>지금</span></div>
+    </div>
+
+    <div class="panel" id="timeline-panel" hidden>
+      <h2>탐지에서 차단까지</h2>
+      <ol id="timeline">
+        <li><b>전송 시작</b><span>대기</span></li>
+        <li><b>이상 감지</b><span>대기</span></li>
+        <li><b>차단 규칙 적용</b><span>대기</span></li>
+        <li><b>전송 중단 확인</b><span>대기</span></li>
+      </ol>
+      <p class="note">시연용 시간입니다. 실제 측정값이 아닙니다.</p>
     </div>
 
     <div class="grid">
       <div class="panel">
-        <h2>왜 이렇게 판단했나요</h2>
-        <p class="explain" id="why">평소와 같은 상대, 비슷한 전송량이에요.</p>
-        <div class="meter"><div><span>외부로 보내는 속도</span><span id="v1">0.4 Mbps (평소 0.2~0.8)</span></div><div class="bar"><i id="b1" style="width:20%"></i></div></div>
-        <div class="meter"><div><span>보낸 양 ÷ 받은 양</span><span id="v2">12배 (평소 8~20배)</span></div><div class="bar"><i id="b2" style="width:15%"></i></div></div>
-        <div class="meter"><div><span>이상 점수 (0.60 넘으면 의심)</span><span id="v3">0.38</span></div><div class="bar"><i id="b3" style="width:38%"></i></div></div>
+        <h2>판정 근거</h2>
+        <table>
+          <tr><th>항목</th><th>측정값</th><th>평소</th></tr>
+          <tr><td>보내는 속도</td><td class="now" id="v1">0.4 Mbps</td><td>0.2~0.8 Mbps</td></tr>
+          <tr><td>송신 ÷ 수신</td><td class="now" id="v2">12배</td><td>8~20배</td></tr>
+          <tr><td>이상 점수</td><td class="now" id="v3">0.38</td><td>0.60 미만</td></tr>
+        </table>
+        <p class="note" id="why">평소와 같은 상대이고 전송량도 범위 안입니다.</p>
       </div>
       <div class="panel">
-        <h2>최근 일어난 일</h2>
+        <h2>최근 기록</h2>
         <table id="events">
-          <tr><td>14:02</td><td><span class="tag t-ok">정상</span></td><td>내 휴대폰에서 영상 보기 시작</td></tr>
-          <tr><td>13:40</td><td><span class="tag t-warn">경고</span></td><td>허용한 서버로 전송량 증가</td></tr>
-          <tr><td>09:15</td><td><span class="tag t-ok">정상</span></td><td>카메라 연결됨</td></tr>
+          <tr><td>14:02</td><td><span class="tag t-ok">정상</span></td><td>휴대폰에서 영상 보기 시작</td></tr>
+          <tr><td>13:40</td><td><span class="tag t-warn">경고</span></td><td>허용한 서버로 가는 전송량 증가</td></tr>
+          <tr><td>09:15</td><td><span class="tag t-ok">정상</span></td><td>카메라 연결</td></tr>
         </table>
       </div>
     </div>
   </section>
 
   <section id="block" hidden>
+    <div class="tiles">
+      <div class="panel"><strong id="n-blocked" data-count>1</strong><span>차단 중인 연결</span></div>
+      <div class="panel"><strong id="n-allowed" data-count>1</strong><span>허용한 상대</span></div>
+      <div class="panel"><strong data-count>1</strong><span>카메라</span></div>
+    </div>
     <div class="panel">
       <h2>차단한 연결</h2>
-      <table><thead><tr><th>상대 주소</th><th>시각</th><th>이유</th><th></th></tr></thead>
-      <tbody><tr><td>198.51.100.7</td><td>어제 22:11</td><td>일정한 간격의 신호</td><td><button data-release>차단 해제</button></td></tr></tbody></table>
+      <table id="blocked"><tr><th>상대 주소</th><th>시각</th><th>이유</th><th></th></tr>
+      <tr><td>198.51.100.7</td><td>어제 22:11</td><td>일정한 간격의 신호</td><td><button data-release>해제</button></td></tr></table>
     </div>
     <div class="panel">
       <h2>허용 목록</h2>
-      <p class="note">여기 있는 상대는 이상해도 끊지 않고 경고만 해요.</p>
-      <table><tr><td>192.168.0.12</td><td>내 휴대폰</td></tr></table>
+      <table id="allowed"><tr><td>192.168.0.12</td><td>내 휴대폰</td></tr></table>
+      <p class="note">허용 목록의 상대는 이상해 보여도 차단하지 않고 경고만 남깁니다.</p>
     </div>
   </section>
 
   <section id="camera" hidden>
-    <div class="panel">
-      <h2>거실 카메라</h2>
-      <table><tr><th>상태</th><td><span class="tag t-ok">연결됨</span></td></tr><tr><th>기기</th><td>ESP32-CAM</td></tr><tr><th>IP</th><td>192.168.50.x</td></tr><tr><th>연결된 Wi-Fi</th><td>카메라 전용망</td></tr></table>
+    <div class="cam">
+      <div class="panel view">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M8 26V8h18M74 8h18v18M92 74v18H74M26 92H8V74"/>
+          <circle class="spin dim" cx="50" cy="50" r="32" stroke-dasharray="3 7"/>
+          <path d="M30 40h9l4-6h14l4 6h9v28H30z"/>
+          <circle cx="50" cy="53" r="9"/>
+          <path class="scan" d="M14 50h72"/>
+        </svg>
+        <p>영상 내용은 보지 않고 통신 정보만 분석합니다.</p>
+      </div>
+      <div class="panel">
+        <h2>거실 카메라</h2>
+        <table><tr><td>상태</td><td><span class="tag t-ok">연결됨</span></td></tr><tr><td>기기</td><td>ESP32-CAM</td></tr><tr><td>IP</td><td>192.168.50.x</td></tr><tr><td>네트워크</td><td>카메라 전용 Wi-Fi</td></tr></table>
+      </div>
     </div>
   </section>
 
   <section id="system" hidden>
+    <div class="dials">
+      <div class="panel">
+        <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="23 100"/></svg><strong>23%</strong></div>
+        <span><b>CPU</b><br>여유 있음</span>
+      </div>
+      <div class="panel">
+        <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="28 100"/></svg><strong>1.1GB</strong></div>
+        <span><b>메모리</b><br>전체 4GB</span>
+      </div>
+      <div class="panel">
+        <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="value" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="52 100"/></svg><strong>52℃</strong></div>
+        <span><b>온도</b><br>정상 범위</span>
+      </div>
+    </div>
     <div class="panel">
-      <h2>게이트웨이</h2>
-      <table><tr><th>CPU</th><td>23%</td></tr><tr><th>메모리</th><td>1.1 / 4 GB</td></tr><tr><th>온도</th><td>52℃</td></tr><tr><th>탐지 프로그램</th><td><span class="tag t-ok">실행 중</span></td></tr></table>
+      <h2>게이트웨이 (Raspberry Pi 4)</h2>
+      <table><tr><td>탐지 프로그램</td><td><span class="tag t-ok">실행 중</span></td></tr></table>
     </div>
   </section>
 
   <section id="test" hidden>
-    <div class="panel">
-      <h2>성능 목표와 측정 결과</h2>
-      <table><tr><th>지표</th><th>목표</th><th>결과</th></tr>
-      <tr><td>유출 탐지율</td><td>90% 이상</td><td>측정 전</td></tr>
-      <tr><td>정상 접속 오탐률</td><td>5% 미만</td><td>측정 전</td></tr>
-      <tr><td>차단 적용 시간</td><td>1초 이내</td><td>측정 전</td></tr>
-      <tr><td>전달 지연</td><td>10ms 이내</td><td>측정 전</td></tr>
-      <tr><td>탐지 소요 시간</td><td>실험 후 결정</td><td>측정 전</td></tr></table>
+    <div class="goals">
+      <div class="panel goal"><span>유출 탐지율</span><strong>90% 이상</strong><i></i><span>측정 전</span></div>
+      <div class="panel goal"><span>정상 접속 오탐률</span><strong>5% 미만</strong><i></i><span>측정 전</span></div>
+      <div class="panel goal"><span>차단 적용 시간</span><strong>1초 이내</strong><i></i><span>측정 전</span></div>
+      <div class="panel goal"><span>전달 지연</span><strong>10ms 이내</strong><i></i><span>측정 전</span></div>
+      <div class="panel goal"><span>탐지 소요 시간</span><strong>실험 후 결정</strong><i></i><span>측정 전</span></div>
     </div>
+    <p class="note">위 값은 목표치입니다. 실험을 마치면 측정값으로 바꿉니다.</p>
   </section>
   </main>
   </div>
 </div>
 <script>
 const $ = id => document.getElementById(id);
-const app = $('app');
-const normal = $('events').innerHTML;
-const states = {
-  false: ['카메라가 정상적으로 통신하고 있어요','지금 내 휴대폰 한 곳에만 영상을 보내는 중입니다.','평소와 같은 상대, 비슷한 전송량이에요.','0.4 Mbps (평소 0.2~0.8)',20,'12배 (평소 8~20배)',15,'0.38',38,'유출 상황 시연하기'],
-  true: ['영상이 새어 나가려는 연결을 끊었어요','처음 보는 서버만 차단했고, 내 휴대폰 영상은 그대로 나옵니다.','카메라가 처음 보는 서버에 먼저 접속해서, 평소보다 약 8배 빠르게 데이터를 보냈어요.','3.2 Mbps (평소 0.2~0.8)',80,'95배 (평소 8~20배)',95,'0.81',81,'정상 상태로 돌리기']
-};
-$('demo').onclick = () => {
-  const on = app.classList.toggle('attack');
-  const s = states[on];
-  [['headline',0],['subline',1],['why',2],['v1',3],['v2',5],['v3',7],['demo',9]].forEach(([id,i]) => $(id).textContent = s[i]);
-  [['b1',4],['b2',6],['b3',8]].forEach(([id,i]) => $(id).style.width = s[i] + '%');
-  $('events').innerHTML = (on ? '<tr><td>14:05</td><td><span class="tag t-bad">차단</span></td><td>203.0.113.45 연결을 끊음</td></tr>' : '') + normal;
-  document.querySelector('[data-tab=home]').click();
-};
-const hub = $('hub'), warp = $('warp'), main = document.querySelector('main');
+const app = $('app'), intro = $('intro'), hub = $('hub'), wipe = $('wipe');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let hubOpen = true, busy = false;
+const EVIL = '203.0.113.45';
+const startEvents = $('events').innerHTML;
+const states = {
+  normal: {headline:'정상 통신 중', subline:'영상은 내 휴대폰으로만 나가고 있습니다.', why:'평소와 같은 상대이고 전송량도 범위 안입니다.', v1:'0.4 Mbps', v2:'12배', v3:'0.38', demo:'유출 시연', menu:'정상 통신 중'},
+  leaking: {headline:'낯선 서버로 전송 중', subline:`카메라가 ${EVIL}로 데이터를 보내고 있습니다.`, why:'처음 보는 상대라서 분석하고 있습니다.', v1:'3.2 Mbps', v2:'95배', v3:'분석 중', demo:'정상으로 되돌리기', menu:'이상 통신 분석 중'},
+  blocked: {headline:'외부 전송 1건 차단', subline:`${EVIL} 연결만 끊었습니다. 휴대폰 영상은 계속 나옵니다.`, why:'처음 보는 서버에 카메라가 먼저 접속했고, 평소보다 약 8배 빠르게 보냈습니다.', v1:'3.2 Mbps', v2:'95배', v3:'0.81', demo:'정상으로 되돌리기', menu:'차단 1건 발생'},
+  allowed: {headline:'허용한 연결로 전송 중', subline:`${EVIL}는 허용 목록에 있어 차단하지 않고 경고만 남깁니다.`, why:'사용자가 직접 한 통신이라고 알려줬습니다.', v1:'3.2 Mbps', v2:'95배', v3:'0.81', demo:'정상으로 되돌리기', menu:'허용한 연결 경고 중'}
+};
+let state = 'normal', timers = [], hubOpen = true, busy = false;
 
+const clock = () => new Date().toTimeString().slice(0, 5);
+const preciseClock = () => { const d = new Date(); return `${d.toTimeString().slice(0, 8)}.${Math.floor(d.getMilliseconds() / 100)}`; };
+const addEvent = (cls, label, text) => $('events').insertAdjacentHTML('afterbegin', `<tr><td>${clock()}</td><td><span class="tag t-${cls}">${label}</span></td><td>${text}</td></tr>`);
+const countLists = () => {
+  const blocked = $('blocked').querySelectorAll('button').length;
+  const allowed = $('allowed').querySelectorAll('tr').length;
+  document.querySelector('[data-go=block] small').textContent = `차단 ${blocked}건, 허용 ${allowed}건`;
+  $('n-blocked').textContent = blocked;
+  $('n-allowed').textContent = allowed;
+};
+
+// 실시간 전송량 그래프: 0.5초마다 한 칸씩, 최근 30초
+const samples = Array.from({length: 60}, () => 0.4);
+const addSample = () => {
+  const high = state === 'leaking' || state === 'allowed';
+  const value = (high ? 3.2 : 0.4) + (Math.random() - .5) * (high ? .4 : .16);
+  samples.push(value);
+  samples.shift();
+  $('speed').textContent = value.toFixed(1) + ' Mbps';
+  const points = samples.map((v, i) => `${i * 10},${160 - v * 40}`).join(' ');
+  $('line').setAttribute('points', points);
+  $('area').setAttribute('points', `0,160 ${points} 590,160`);
+};
+
+const setState = next => {
+  state = next;
+  app.dataset.state = next;
+  app.classList.toggle('attack', next !== 'normal');
+  const {menu, ...texts} = states[next];
+  for (const [id, text] of Object.entries(texts)) $(id).textContent = text;
+  document.querySelector('[data-go=home] small').textContent = menu;
+  const cut = next === 'blocked';
+  $('evil-x').style.display = cut ? '' : 'none';
+  $('evil-line').setAttribute('stroke-dasharray', cut ? '6 6' : 'none');
+  $('evil-label').textContent = {leaking: '전송 중', blocked: '차단됨', allowed: '허용됨'}[next] || '';
+  addSample();
+};
+
+const mark = index => {
+  const step = $('timeline').children[index];
+  step.className = 'done';
+  step.querySelector('span').textContent = preciseClock();
+};
+
+const startLeak = () => {
+  $('timeline-panel').hidden = false;
+  setState('leaking');
+  mark(0);
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  later(3000, () => { mark(1); addEvent('warn', '감지', `${EVIL} 이상 통신 감지`); });
+  later(3500, () => {
+    mark(2);
+    setState('blocked');
+    $('blocked').insertAdjacentHTML('beforeend', `<tr data-evil><td>${EVIL}</td><td>방금</td><td>낯선 서버로 대량 전송</td><td><button data-mine>내가 한 거예요</button></td></tr>`);
+    addEvent('bad', '차단', `${EVIL} 연결 차단`);
+    countLists();
+  });
+  later(4500, () => mark(3));
+};
+
+const reset = () => {
+  timers.forEach(clearTimeout);
+  timers = [];
+  document.querySelectorAll('[data-evil]').forEach(row => row.remove());
+  $('events').innerHTML = startEvents;
+  $('timeline-panel').hidden = true;
+  for (const step of $('timeline').children) { step.className = ''; step.querySelector('span').textContent = '대기'; }
+  setState('normal');
+  countLists();
+};
+
+// 오탐 처리: 차단을 풀고 허용 목록에 등록
+const allow = () => {
+  if (!confirm(`${EVIL}의 차단을 풀고 허용 목록에 넣을까요?`)) return;
+  timers.forEach(clearTimeout);
+  document.querySelectorAll('#blocked [data-evil]').forEach(row => row.remove());
+  $('allowed').insertAdjacentHTML('beforeend', `<tr data-evil><td>${EVIL}</td><td>직접 허용함</td></tr>`);
+  setState('allowed');
+  addEvent('ok', '허용', `${EVIL} 차단 해제, 허용 목록에 등록`);
+  countLists();
+};
+
+const playMenu = () => { // 메뉴 등장 효과를 처음부터 재생
+  hub.classList.remove('play'); void hub.offsetWidth; hub.classList.add('play');
+};
 const setHub = open => {
   hubOpen = open;
   hub.classList.toggle('gone', !open);
   app.inert = open;
-  if (open) { // 카드 등장 효과를 처음부터 다시 재생
-    hub.classList.remove('play'); void hub.offsetWidth; hub.classList.add('play');
-  }
+  if (open) playMenu();
+  else hub.classList.remove('play');
 };
+const setIntro = open => {
+  intro.classList.toggle('gone', !open);
+  hub.inert = open;
+};
+const main = document.querySelector('main');
 const select = id => {
   document.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id));
   document.querySelectorAll('section').forEach(s => s.hidden = s.id !== id);
   setHub(false);
+  app.dataset.page = id;
   main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
 };
+// 누른 요소가 그대로 커져서 다음 화면이 되는 전환
+const morphFrom = (el, color, next) => {
+  if (busy) return;
+  if (calm.matches) return next();
+  busy = true;
+  const morph = $('morph'), screen = el.closest('.screen'), r = el.getBoundingClientRect();
+  const place = (left, top, width, height, borderRadius) => Object.assign(morph.style, {left, top, width, height, borderRadius});
+  morph.className = '';
+  morph.style.background = color;
+  place(r.left + 'px', r.top + 'px', r.width + 'px', r.height + 'px', getComputedStyle(el).borderRadius);
+  void morph.offsetWidth;
+  screen.classList.add('leaving');
+  morph.className = 'show';
+  place('0px', '0px', '100%', '100%', '0px');
+  setTimeout(() => { next(); screen.classList.remove('leaving'); morph.classList.add('fade'); }, 650);
+  setTimeout(() => { morph.className = ''; busy = false; }, 1050);
+};
 const go = id => {
+  const item = document.querySelector(`[data-go=${id}]`);
+  if (hubOpen) return morphFrom(item, '#17191c', () => select(id));
   if (busy) return;
   if (calm.matches) return select(id);
   busy = true;
-  const card = document.querySelector(`[data-go=${id}]`);
-  warp.style.setProperty('--c', card.style.getPropertyValue('--c'));
-  warp.querySelector('b').textContent = card.querySelector('small').textContent;
-  warp.querySelector('span').textContent = card.querySelector('b').textContent;
-  warp.className = 'in';
-  setTimeout(() => { select(id); warp.className = 'out'; }, 1000);
-  setTimeout(() => { warp.className = ''; busy = false; }, 1650);
+  wipe.textContent = item.querySelector('b').textContent;
+  wipe.classList.add('run');
+  setTimeout(() => select(id), 450);
+  setTimeout(() => { wipe.classList.remove('run'); busy = false; }, 900);
 };
 
 document.querySelectorAll('[data-tab]').forEach(tab => tab.onclick = () => {
   if (hubOpen || tab.getAttribute('aria-selected') !== 'true') go(tab.dataset.tab);
 });
-document.querySelectorAll('[data-go]').forEach(card => {
-  card.onclick = () => go(card.dataset.go);
-  card.onpointermove = e => { // 마우스를 따라 카드가 기울어짐
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 30 + 'deg');
-    card.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 30 + 'deg');
-  };
-  card.onpointerleave = () => { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); };
-});
-const setIntro = open => {
-  $('intro').classList.toggle('gone', !open);
-  hub.inert = open;
+document.querySelectorAll('[data-go]').forEach(item => item.onclick = () => go(item.dataset.go));
+$('demo').onclick = () => {
+  if (state === 'normal') startLeak(); else reset();
+  document.querySelector('[data-tab=home]').click();
 };
-$('enter').onclick = () => { setHub(true); setIntro(false); };
+app.addEventListener('click', e => {
+  if (e.target.closest('[data-mine]')) allow();
+  const release = e.target.closest('[data-release]');
+  if (release && confirm('이 연결의 차단을 해제할까요?')) {
+    release.closest('tr').innerHTML = '<td colspan="4">차단을 해제했습니다.</td>';
+    countLists();
+  }
+});
+$('enter').onclick = () => morphFrom($('enter'), '#1f3a2c', () => { playMenu(); setIntro(false); });
+// 대시보드 패널도 마우스를 따라 조명이 움직임
+app.addEventListener('pointermove', e => {
+  const panel = e.target.closest('.panel');
+  if (!panel) return;
+  const r = panel.getBoundingClientRect();
+  panel.style.setProperty('--mx', e.clientX - r.left + 'px');
+  panel.style.setProperty('--my', e.clientY - r.top + 'px');
+});
+// 메뉴 패널의 조명 위치
+document.querySelectorAll('[data-go]').forEach(item => item.onpointermove = e => {
+  const r = item.getBoundingClientRect();
+  item.style.setProperty('--mx', e.clientX - r.left + 'px');
+  item.style.setProperty('--my', e.clientY - r.top + 'px');
+});
 $('menu').onclick = () => setHub(true);
-$('brand').onclick = () => { setIntro(true); $('enter').focus(); };
+$('brand').onclick = () => { setIntro(true); setHub(true); $('enter').focus(); };
 app.inert = true;
 setIntro(true);
-document.querySelector('[data-release]').onclick = e => {
-  if (confirm('이 연결의 차단을 해제할까요?')) e.target.closest('tr').innerHTML = '<td colspan="4">차단을 해제했어요.</td>';
-};
+setState('normal');
+countLists();
+setInterval(addSample, 500);
 </script>
 </body>
 </html>
