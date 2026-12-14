@@ -99,7 +99,7 @@ td{font-variant-numeric:tabular-nums}
 .act{border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,#24404f,#132430)}
 @media(max-width:900px){#meter{display:none}}
 #subline{text-shadow:0 0 8px #fff,0 0 4px #fff}
-@media(max-width:720px){.dock{flex-wrap:nowrap;width:100%;justify-content:space-between}.dock button{padding:8px 6px;white-space:nowrap}#demo{width:100%}}
+@media(max-width:720px){.dock button{white-space:nowrap}#demo{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){#headline::before{animation:none}}
 
 /* 소개 화면 */
@@ -125,6 +125,131 @@ header h1{pointer-events:auto;width:max-content;cursor:pointer}
 header h1:hover{color:var(--flow)}
 @media(max-height:620px){#intro p{display:none}#intro h2{font-size:44px}}
 @media(prefers-reduced-motion:reduce){#intro *,#intro *::before,#intro *::after{animation:none!important}}
+
+/* 장치 방 화면 */
+body.room #labels{display:none}
+body.night header{color:#f1fbfd;--soft:#b9d2dc}
+body.night #subline,body.night h1 small{text-shadow:0 1px 6px #000a}
+body.night.alarm #headline{color:#ff8a66}
+body.room aside{width:470px;overflow-x:hidden}
+body.room #subline{max-width:28em}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.stat{background:#fff;border:1px solid #1b2a3514;border-radius:12px;padding:10px 12px}
+.stat span{display:block;font-size:12px;color:var(--soft)}
+.stat b{font-size:17px}
+.card{margin-top:12px;background:#fff;border:1px solid #1b2a3514;border-radius:14px;padding:14px 16px}
+.card h3{margin:0 0 4px}
+.card .big{margin-top:0}
+.card table{margin-top:4px}
+.card p{margin-top:6px;font-size:13px}
+.donut{display:flex;align-items:center;gap:18px}
+.donut svg{width:104px;height:104px;flex:none;transform:rotate(-90deg)}
+.donut circle{fill:none;stroke-width:14}
+.donut .base{stroke:#e3e9ed}
+.donut .part{stroke:var(--flow);stroke-linecap:butt;transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
+.donut .evil{stroke:var(--alarm)}
+.donut ul{list-style:none;font-size:14px}
+.donut li::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--flow);margin-right:8px}
+.donut li.evil::before{background:var(--alarm)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:78px;margin-top:8px}
+.bars i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(#16a7b4,#0b6b76);height:var(--h);transform-origin:bottom}
+.bars i.evil{background:linear-gradient(#ef6a3f,#b02f0d)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--soft);margin-top:4px}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ring{background:#fff;border:1px solid #1b2a3514;border-radius:14px;padding:12px 6px;text-align:center;font-size:12px;color:var(--soft)}
+.ring div{position:relative;width:88px;height:88px;margin:0 auto 6px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;color:var(--ink)}
+.pipe{display:flex;gap:6px;margin-top:8px}
+.pipe span{flex:1;text-align:center;font-size:12px;padding:8px 0;border-radius:8px;background:#e9eef1;color:var(--soft)}
+.pipe span.on{background:var(--flow);color:#fff;font-weight:700}
+.pipe span.hit{background:var(--alarm);color:#fff;font-weight:700}
+aside.fresh #content>*{animation:pop .6s calc(var(--n) * 90ms + .1s) cubic-bezier(.2,.9,.2,1) backwards}
+aside.fresh .bars i{animation:grow .8s .6s cubic-bezier(.2,.9,.2,1) backwards}
+aside.fresh .ring circle.val{animation:sweep 1.1s .5s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes pop{from{opacity:0;transform:translateX(44px) scale(.96)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes sweep{from{stroke-dasharray:0 100}}
+
+/* 빨려 들어가는 전환 */
+/* 장치로 당겨 들어갈 때 가장자리만 어두워진다 */
+#portal{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--x,50%) var(--y,50%),transparent 16%,#08131cb3 88%);transition:opacity .5s}
+#portal.on{opacity:1}
+body.zooming #labels,body.zooming #meter{opacity:0;transition:opacity .2s}
+
+@media(max-width:720px){
+  body.room aside{width:auto;height:54%}
+  .rings{gap:5px}
+  .ring div{width:70px;height:70px}
+}
+@media(prefers-reduced-motion:reduce){aside.fresh #content>*,aside.fresh .bars i,aside.fresh .ring circle.val{animation:none}}
+
+/* 방에서 이동: 홈 단추와 좌우 화살표 */
+#toHome,.side{display:none;position:fixed;z-index:5;border:1px solid #fff;background:#ffffffd4;backdrop-filter:blur(14px);box-shadow:0 14px 34px #10202c38;transition:transform .25s cubic-bezier(.2,.9,.2,1),background .25s,box-shadow .25s}
+#toHome{left:28px;top:24px;width:54px;height:54px;border-radius:16px;place-items:center}
+#toHome svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.side{top:56%;align-items:center;gap:12px;padding:8px;border-radius:999px;font-weight:700}
+.side i{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#24404f,#132430);color:#fff}
+.side i::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid #16a7b4;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{from{opacity:.8}to{opacity:0;transform:scale(1.55)}}
+.side svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.side span{line-height:1.3;text-align:left;white-space:nowrap}
+.side small{display:block;font-size:11px;font-weight:400;color:#5a6b77}
+#prev{left:24px;padding-right:20px}
+#next{right:522px;flex-direction:row-reverse;padding-left:20px}
+#next span{text-align:right}
+#toHome:hover,#toHome:focus-visible,.side:hover,.side:focus-visible{background:#fff;transform:translateY(-3px);box-shadow:0 20px 40px #10202c4d}
+#prev:hover i{animation:nudgeL .6s ease-in-out infinite alternate}
+#next:hover i{animation:nudgeR .6s ease-in-out infinite alternate}
+@keyframes nudgeL{to{translate:-5px}}
+@keyframes nudgeR{to{translate:5px}}
+body.room #toHome{display:grid;animation:drop .5s .3s cubic-bezier(.2,.9,.2,1) backwards}
+body.room .side{display:flex;animation:drop .5s .45s cubic-bezier(.2,.9,.2,1) backwards}
+@keyframes drop{from{opacity:0;transform:translateY(-16px) scale(.8)}}
+body.room header{left:100px}
+body.room #close{display:none}
+.dock button[aria-current="true"]{background:var(--ink);color:#fff}
+
+/* 옆 장치로 넘어갈 때 지나가는 빛 */
+#sweep{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;visibility:hidden}
+#sweep i{position:absolute;left:0;width:45%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#16c3d2,#fff);box-shadow:0 0 16px #16c3d2}
+
+@media(max-width:720px){
+  #toHome{left:12px;top:12px;width:46px;height:46px;border-radius:14px}
+  .side{top:27%;padding:5px}
+  .side span{display:none}
+  .side i{width:38px;height:38px}
+  #prev{left:8px;padding-right:5px}
+  #next{right:8px;padding-left:5px}
+}
+@media(prefers-reduced-motion:reduce){.side i::after,body.room #toHome,body.room .side{animation:none}}
+
+/* 실험실 */
+body.lab .side{display:none}
+#find{width:100%;font:inherit;padding:10px 12px;border:1px solid #1b2a3533;border-radius:12px;background:#fff;color:inherit}
+#find:focus-visible{outline:3px solid var(--flow);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{padding:5px 11px;border:1px solid #1b2a3526;border-radius:999px;background:#fff;font-size:13px;transition:background .2s,color .2s}
+.chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.case{margin-top:8px;padding:11px 12px;border:1px solid #1b2a351f;border-left:4px solid var(--alarm);border-radius:12px;background:#fff;transition:transform .25s cubic-bezier(.2,.9,.2,1),box-shadow .25s}
+.case:hover{transform:translateX(-4px);box-shadow:0 10px 24px #10202c26}
+.case.ok{border-left-color:var(--flow)}
+.case.out{border-left-color:#8c9aa5;background:#f4f6f8}
+.case header{all:unset;display:flex;align-items:center;gap:8px}
+.case b{flex:1;line-height:1.35}
+.case .tagline{font-size:11px;padding:2px 8px;border-radius:999px;background:#eef2f4;color:var(--soft);white-space:nowrap}
+.case p{margin:5px 0 0;font-size:13px}
+.case dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 0;font-size:12px}
+.case dt{color:var(--soft)}
+.case dd{margin:0}
+.case [data-play]{margin-top:8px;padding:5px 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
+.case[hidden]{display:none}
+.goal{margin-top:10px;font-size:13px}
+.goal div{display:flex;justify-content:space-between}
+.goal s{display:block;height:6px;margin-top:4px;border-radius:6px;text-decoration:none;background:linear-gradient(90deg,#e3e9ed 30%,#b9d9dd 50%,#e3e9ed 70%);background-size:220% 100%;animation:shine 2s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){.goal s{animation:none}}
 </style>
 </head>
 <body>
@@ -139,6 +264,12 @@ header h1:hover{color:var(--flow)}
 </div>
 
 <canvas id="map" aria-label="집 안의 카메라, 게이트웨이, 공유기, 휴대폰과 집 밖 서버의 연결 지도"></canvas>
+
+<button id="toHome" aria-label="홈 화면으로" title="홈 화면으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"/></svg></button>
+<button class="side" id="prev"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></i><span><small>이전 장치</small><b></b></span></button>
+<button class="side" id="next"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i><span><small>다음 장치</small><b></b></span></button>
+<div id="sweep" aria-hidden="true"></div>
+<div id="portal" aria-hidden="true"></div>
 
 <header>
   <h1 tabindex="0" role="button" title="소개 화면으로">CAM GUARD<small>예시 데이터</small></h1>
@@ -155,12 +286,8 @@ header h1:hover{color:var(--flow)}
 
 <nav aria-label="장치와 화면">
   <div class="dock">
-    <button data-open="camera">카메라</button>
-    <button data-open="gateway">게이트웨이</button>
-    <button data-open="phone">휴대폰</button>
-    <button data-open="test">실험 결과</button>
-      <button id="home">전체 보기</button>
-  </div>
+    <button data-open="lab">실험실</button>
+      </div>
   <span id="hint">끌어서 돌리고, 장치를 눌러 보세요</span>
   <button id="demo">유출 시연</button>
 </nav>
@@ -192,6 +319,64 @@ const nodes = {
   server:  {x:6.2,  z:1.6, h:2.4, name:'낯선 서버', note:EVIL}
 };
 
+// 시연용 시나리오 (값은 모두 예시)
+const DONE = '연결만 끊었습니다. 휴대폰 영상은 계속 나옵니다.';
+const scenarios = {
+  A:  {code:'A', name:'집 안에서 시청', kind:'정상', normal:true, rate:1.2, head:'집에서 보는 중', sub:'허용한 휴대폰이라 차단하지 않습니다.'},
+  A2: {code:'A-2', name:'밖에서 LTE로 시청', kind:'정상', normal:true, rate:1.4, head:'밖에서 보는 중', sub:'밖에서 접속한 내 휴대폰이라 차단하지 않습니다.'},
+  B:  {code:'B', name:'원격 조종 접속 (C2)', kind:'공격', rate:.6, ratio:'9배', score:'0.74', share:40, count:4, speed:.2,
+       head:'낯선 서버와 접속 중', sub:'카메라가 처음 보는 서버에 접속해 명령을 기다립니다.', done:'원격 조종 ' + DONE},
+  C:  {code:'C', name:'주기 신호 (비컨)', kind:'공격', rate:.5, ratio:'6배', score:'0.69', share:8, count:2, speed:.34, pulse:true,
+       head:'일정한 간격의 신호', sub:'카메라가 처음 보는 서버로 작은 신호를 반복해 보냅니다.', done:'반복 신호 ' + DONE},
+  D:  {code:'D', name:'영상 대량 유출', kind:'공격', rate:3.2, ratio:'95배', score:'0.81', share:89, count:11, speed:.27,
+       head:'낯선 서버로 보내는 중', sub:`카메라가 ${EVIL}로 데이터를 보내고 있습니다.`, done:`${EVIL} ` + DONE},
+  D2: {code:'D', name:'영상 소량 유출', kind:'공격', rate:.7, ratio:'22배', score:'0.66', share:31, count:5, speed:.17,
+       head:'조금씩 빠져나가는 중', sub:'속도는 평소 범위지만 처음 보는 서버로 계속 보냅니다.', done:'조금씩 새던 ' + DONE},
+  E:  {name:'비밀번호 반복 대입', inbound:true, rate:.5, share:0, count:12, speed:.4, first:'접속 시도 시작', last:'접속 중단 확인',
+       rows:[['로그인 실패', '1분에 40번 (평소 0~2번)'], ['접속한 곳', '처음 보는 외부 주소']],
+       head:'비밀번호를 계속 시도 중', sub:'바깥에서 카메라 로그인을 반복해 시도합니다.', done:'시도하던 쪽의 접속을 막았습니다. 휴대폰 영상은 계속 나옵니다.'},
+  F:  {name:'외부 포트 스캔', inbound:true, rate:.4, share:0, count:6, speed:.55, first:'스캔 시작', last:'접속 중단 확인',
+       rows:[['시도한 포트', '10초에 200개'], ['접속한 곳', '처음 보는 외부 주소']],
+       head:'누군가 열린 곳을 찾는 중', sub:'바깥에서 카메라의 포트를 차례로 두드립니다.', done:'스캔하던 주소를 막았습니다. 휴대폰 영상은 계속 나옵니다.'},
+  G:  {name:'봇넷 공격 참여', rate:2.6, share:82, count:16, speed:.5,
+       rows:[['보내는 속도', '2.6 Mbps (평소 0.2~0.8)'], ['접속 상대 수', '1분에 150곳 (평소 1~2곳)']],
+       head:'카메라가 다른 곳을 공격 중', sub:'카메라가 여러 곳으로 한꺼번에 보내고 있습니다.', done:'카메라의 바깥 공격 통신을 끊었습니다. 휴대폰 영상은 계속 나옵니다.'},
+  H:  {name:'DNS에 숨겨 보내기', rate:.6, share:12, count:4, speed:.3,
+       rows:[['DNS 요청', '1분에 300번 (평소 5번 이하)'], ['이름 길이', '평소보다 매우 김']],
+       head:'주소 조회에 숨겨 보내는 중', sub:'카메라가 DNS 요청에 데이터를 잘게 실어 보냅니다.', done:'숨겨 보내던 요청을 막았습니다. 휴대폰 영상은 계속 나옵니다.'}
+};
+
+/* 실험실 목록. 회의에서 나온 상황은 여기에 한 줄씩 더한다.
+   [분류, 이름, 상황, 탐지 방법, 대응, 상태(계획·실험 완료·못 막음), 지도 재생 번호] */
+const catalog = [
+  ['정상', '집 안에서 시청', '같은 Wi-Fi의 내 휴대폰으로 본다', '허용 목록', '통과', '계획', 'A'],
+  ['정상', '밖에서 LTE로 시청', '외부에서 내 휴대폰으로 접속한다', '허용 목록', '통과', '계획', 'A2'],
+  ['정상', '여러 명이 동시에 시청', '휴대폰 두 대 이상이 함께 본다', '학습한 패턴', '통과', '계획'],
+  ['정상', '화질 바꾸기', '화질을 올려 보내는 양이 늘어난다', '학습한 패턴', '통과', '계획'],
+  ['정상', '재부팅과 Wi-Fi 재연결', '카메라가 다시 켜지며 접속한다', '학습한 패턴', '통과', '계획'],
+  ['정상', '펌웨어 업데이트', '제조사 서버에서 파일을 받는다', '허용 목록', '통과', '계획'],
+  ['영상 유출', '영상 대량 유출', '낯선 서버로 영상을 그대로 보낸다', 'Isolation Forest', '해당 연결 차단', '계획', 'D'],
+  ['영상 유출', '영상 소량 유출', '평소 속도 안에서 조금씩 보낸다', 'Isolation Forest, 상대 주소', '해당 연결 차단', '계획', 'D2'],
+  ['영상 유출', '나눠서 보내기', '끊었다 이었다 하며 여러 번 보낸다', '누적 전송량', '해당 연결 차단', '계획'],
+  ['영상 유출', '새벽 시간 전송', '아무도 안 보는 시간에 보낸다', '시간대 패턴', '차단과 알림', '계획'],
+  ['원격 조종', '원격 조종 접속 (C2)', '카메라가 조종 서버에 접속해 명령을 기다린다', 'Suricata 규칙', '해당 주소 차단', '계획', 'B'],
+  ['원격 조종', '주기 신호 (비컨)', '일정한 간격으로 작은 신호를 보낸다', '주기 분석', '해당 주소 차단', '계획', 'C'],
+  ['침입 시도', '비밀번호 반복 대입', '로그인을 계속 틀리며 시도한다', '접속 횟수 규칙', '접속한 쪽 차단', '계획', 'E'],
+  ['침입 시도', '기본 비밀번호로 접속', '처음 보는 상대가 한 번에 로그인한다', '허용 목록', '접속한 쪽 차단', '계획'],
+  ['침입 시도', '외부에서 카메라 접속', '허용하지 않은 상대가 영상을 요청한다', '허용 목록', '접속한 쪽 차단', '계획'],
+  ['정찰', '외부 포트 스캔', '열린 포트를 차례로 확인한다', 'Suricata 규칙', '해당 주소 차단', '계획', 'F'],
+  ['정찰', '주변 기기 탐색', '카메라가 다른 기기를 찾아다닌다', 'Suricata 규칙', '차단과 알림', '계획'],
+  ['악용', '봇넷 공격 참여', '카메라가 다른 곳을 공격한다', '전송 급증, 상대 수', '바깥 통신 차단', '계획', 'G'],
+  ['숨기기', 'DNS에 숨겨 보내기', '주소 조회 요청에 데이터를 싣는다', 'DNS 횟수와 길이', '해당 요청 차단', '계획', 'H'],
+  ['숨기기', '웹 통신으로 위장', '443 포트를 써서 평범해 보이게 한다', '통신 모양 분석', '차단과 알림', '계획'],
+  ['범위 밖', 'Wi-Fi 연결 끊기', '전파를 방해해 카메라를 끊는다', '게이트웨이를 지나지 않음', '연결 끊김 알림만 가능', '못 막음'],
+  ['범위 밖', '가짜 공유기', '같은 이름의 Wi-Fi로 유인한다', '게이트웨이를 지나지 않음', '대응 어려움', '못 막음'],
+  ['범위 밖', '시청 계정 도난', '훔친 계정으로 정상처럼 본다', '통신만으로는 구분 어려움', '비밀번호 변경 필요', '못 막음']
+];
+const kinds = ['전체', ...new Set(catalog.map(row => row[0]))];
+const filter = {kind:'전체', text:''};
+let current = scenarios.D, viewing = null, tick = 0;
+const played = new Set();
 let state = 'normal', timers = [], selected = null, records = [], steps = [];
 let serverShown = 0;                      // 낯선 서버가 바닥에서 올라온 정도 (0~1)
 const blockedOld = {address:'198.51.100.7', on:true};
@@ -221,6 +406,7 @@ const zones = [['집 안', -.6, 3.9], ['인터넷', 6.2, 3.9]].map(([text, x, z]
 
 /* ---------- 시점 ---------- */
 let W = 0, H = 0, narrow = false;
+let scene = null, sceneAt = 0, diving = false;
 const view = {yaw:-.42, pitch:.72, zoom:1, tx:.3, tz:0};
 const goal = {...view};
 const overview = () => narrow
@@ -233,11 +419,13 @@ function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (was !== narrow) { Object.assign(goal, overview()); Object.assign(view, goal); }
+  if (was !== narrow && !scene) { Object.assign(goal, overview()); Object.assign(view, goal); }
 }
 addEventListener('resize', resize);
 
-const unit = () => narrow ? Math.min(W / 8.6, H / 19) : Math.min(W / 17.6, H / 12.6);
+const unit = () => scene
+  ? (narrow ? Math.min(W / 8.2, H / 17) : Math.min((W - 500) / 9.4, H / 7.8))
+  : narrow ? Math.min(W / 8.6, H / 19) : Math.min(W / 17.6, H / 12.6);
 function project(x, y, z) {
   const dx = x - view.tx, dz = z - view.tz;
   const c = Math.cos(view.yaw), s = Math.sin(view.yaw);
@@ -246,8 +434,8 @@ function project(x, y, z) {
   const up = y * cp - rz * sp, depth = y * sp + rz * cp;
   const k = 40 / (40 - depth), u = unit() * view.zoom;
   // 정보 창이 열리면 가려지지 않는 쪽으로 가운데를 옮긴다
-  const cx = W / 2 - (selected && !narrow ? 180 : 0);
-  const cy = H * (narrow ? (selected ? .28 : .55) : .535);
+  const cx = scene ? (narrow ? W / 2 : (W - 490) / 2) : W / 2 - (selected && !narrow ? 180 : 0);
+  const cy = scene ? H * (narrow ? .36 : .71) : H * (narrow ? (selected ? .28 : .55) : .535);
   return {x: cx + rx * u * k, y: cy - up * u * k, depth};
 }
 
@@ -313,6 +501,12 @@ const hop = (a, b, lift) => f => [
 const cg = hop('camera', 'gateway', 1.1), gr = hop('gateway', 'router', .9);
 const rp = hop('router', 'phone', 1.0), rs = hop('router', 'server', 1.9);
 const videoPath = [cg, gr, rp], evilPath = [cg, gr, rs], stopPath = [cg];
+const inboundPath = evilPath.map(seg => t => seg(1 - t)).reverse(), stopInbound = [t => gr(1 - t)];
+const lte = f => [ // 밖에서 볼 때 인터넷을 거치는 길
+  nodes.router.x + (6.9 - nodes.router.x) * f,
+  port.router + (1.2 - port.router) * f + Math.sin(Math.PI * f) * 1.7,
+  nodes.router.z + (-2.2 - nodes.router.z) * f
+];
 function along(path, t) {
   const s = Math.min(Math.max(t, 0), .9999) * path.length;
   return path[Math.floor(s)](s % 1);
@@ -476,6 +670,307 @@ const draw = {
   }
 };
 
+/* ---------- 장치가 놓인 방 ---------- */
+const at = (x, y, z) => project(x, y, z);
+const face = (pts, fill, stroke) => poly(pts.map(p => at(...p)), fill, stroke);
+const panelZ = (x1, y1, x2, y2, z, fill, stroke) => face([[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z]], fill, stroke);
+function vgrad(top, bottom, y1, y2, z = -3.4) {
+  const a = at(0, y2, z), b = at(0, y1, z);
+  const g = ctx.createLinearGradient(0, a.y, 0, b.y + 1);
+  g.addColorStop(0, top); g.addColorStop(1, bottom);
+  return g;
+}
+function glow(x, y, z, r, color) {
+  const p = at(x, y, z), rr = r * unit() * view.zoom;
+  const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+  g.addColorStop(0, color); g.addColorStop(1, color.slice(0, 7) + '00');
+  ctx.fillStyle = g;
+  ctx.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+}
+function label3(x, y, z, text, size, color, weight = 700) { // 벽이나 화면 위에 붙은 글자
+  const p = at(x, y, z), px = at(x + 1, y, z), py = at(x, y - 1, z);
+  ctx.save();
+  ctx.transform((px.x - p.x) / 100, (px.y - p.y) / 100, (py.x - p.x) / 100, (py.y - p.y) / 100, p.x, p.y);
+  ctx.font = `${weight} ${size * 100}px "Segoe UI","Malgun Gothic",sans-serif`;
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+function shell(wallTop, wallBottom, floor, seam) {
+  ctx.fillStyle = wallTop; ctx.fillRect(0, 0, W, H);
+  face([[-13,0,-3.4],[13,0,-3.4],[13,0,9],[-13,0,9]], floor);
+  for (let x = -12.6; x <= 12.6; x += .7) line3([x, 0, -3.4], [x, 0, 9], seam, 1);
+  panelZ(-13, 0, 13, 13, -3.4, vgrad(wallTop, wallBottom, 0, 5.2));
+  const side = Math.sin(view.yaw) >= 0 ? -7 : 7;
+  face([[side,0,-3.4],[side,0,1],[side,13,1],[side,13,-3.4]], wallBottom);
+  face([[side,0,-3.4],[side,0,1],[side,13,1],[side,13,-3.4]], '#10202c22');
+  panelZ(-13, 0, 13, .18, -3.39, '#1b2a3566');
+}
+function streams(from, to, lift, count, speed, time, size) { // 방 밖으로 오가는 데이터
+  const seg = f => [from[0] + (to[0] - from[0]) * f, from[1] + (to[1] - from[1]) * f + Math.sin(Math.PI * f) * lift, from[2] + (to[2] - from[2]) * f];
+  const color = state === 'leaking' ? '236,78,32' : state === 'allowed' ? '224,146,20' : '14,150,166';
+  cable(seg, `rgba(${color},.45)`, 2);
+  if (!calm.matches) comets([seg], color, state === 'leaking' ? count * 2 : count, speed, time, size);
+}
+const alarmNow = () => state === 'leaking' || state === 'blocked';
+
+const rooms = {
+  lab(time, rise) { // 실험실
+    shell('#cdd9e1', '#eef2f4', '#aebbc4', '#1b2a3518');
+    const up = rise(0); // 화이트보드: 시험 구성
+    panelZ(-4.6, 1.9, -1.2, 1.9 + 2.2 * up, -3.38, '#ffffff', '#8c9aa5');
+    if (up > .95) {
+      for (const [x, name] of [[-3.95, '카메라'], [-2.9, '게이트웨이'], [-1.85, '서버']]) {
+        panelZ(x - .42, 2.85, x + .42, 3.35, -3.37, '#e7f3f4', '#0b7a86');
+        label3(x, 3.1, -3.36, name, .15, '#1b2a35');
+      }
+      line3([-3.53, 3.1, -3.36], [-3.32, 3.1, -3.36], '#0b7a86', 3);
+      line3([-2.48, 3.1, -3.36], [-2.27, 3.1, -3.36], '#c93a17', 3);
+      label3(-2.37, 3.1, -3.35, '×', .3, '#c93a17');
+      label3(-2.9, 3.75, -3.36, '시험 구성', .2, '#1b2a35');
+      label3(-2.9, 2.35, -3.36, '차단하면 서버 수신이 멈춰야 한다', .13, '#5a6b77', 400);
+    }
+    const w = rise(1); // 큰 화면: 시험 서버 수신량
+    panelZ(-.6, 4.3 - 2.5 * w, 4.2, 4.3, -3.38, '#0b1b26', '#3d5668');
+    if (w > .95) {
+      label3(1.8, 4, -3.36, '시험 서버 수신량', .2, '#d8f6f8');
+      for (let y = 2.2; y <= 3.6; y += .46) line3([-.4, y, -3.36], [4, y, -3.36], '#8af0f41f', 1);
+      const last = samples.slice(-40);
+      for (let i = 1; i < last.length; i++) line3([-.4 + (i - 1) * .113, 2.2 + last[i - 1] * .42, -3.35], [-.4 + i * .113, 2.2 + last[i] * .42, -3.35], '#4fe8f0', 2.5);
+    }
+    const b = rise(2); // 긴 실험대
+    shadow(.1, -.1, 8.6, 2.6, .34);
+    for (const x of [-3.9, 4.1]) for (const z of [-.9, .7]) box(x, 0, z, .18, 1 * b, .18, 207, 20, 34);
+    box(.1, 1 * b, -.1, 8.6, .18, 2.3, 207, 14, 88);
+    const y = 1.18, a = rise(3);
+    box(-3, y, -.1, .7, .12 * a, .6, 205, 20, 60);                 // 시험용 카메라
+    box(-3, y + .12, -.1, .14, .5 * a, .14, 205, 18, 52);
+    box(-3, y + .6 * a, -.1, .8, .55 * a, .55, 205, 16, 90);
+    box(-2.55, y + .7 * a, -.1, .12, .35 * a, .35, 205, 30, 22);
+    const p = rise(4);                                             // 게이트웨이
+    box(-.4, y, -.1, 1.5, .14 * p, 1, 165, 62, 27);
+    box(-.6, y + .14, -.1, .45, .14 * p, .45, 207, 14, 18);
+    for (const z of [-.3, .12]) box(.1, y + .14, z, .38, .26 * p, .3, 205, 8, 74);
+    const t = rise(5);                                             // 시험 서버
+    box(3, y, -.3, 1.1, 2 * t, 1, 207, 28, 26);
+    for (let i = 0; i < 6; i++) {
+      box(3, y + (.2 + i * .27) * t, .22, .85, .07, .03, 207, 12, 60);
+      box(2.65, y + (.3 + i * .27) * t, .23, .08, .06, .02, 150, 75, Math.sin(time * 4 + i * 2) > 0 ? 55 : 28);
+    }
+    const l = rise(6);                                             // 노트북
+    box(1.3, y, .45, 1.2, .07 * l, .75, 205, 10, 62);
+    box(1.3, y + .07, .1, 1.2, .8 * l, .06, 208, 26, 20);
+    for (let i = 0; i < 8; i++) panelZ(.85 + i * .12, y + .2, .93 + i * .12, y + .2 + Math.abs(Math.sin(time * 1.6 + i)) * .45 * l, .14, '#5fd6df');
+    box(-1.8, 0, 1.9, .9, .6 * rise(3), .9, 204, 26, 40);          // 의자
+    if (t > .9) {
+      streams([-2.5, 2.1, -.1], [-.9, 1.5, -.1], .7, 3, .4, time, 6);
+      streams([.4, 1.6, -.1], [2.6, 2.6, .1], .9, 3, .4, time, 6);
+    }
+  },
+
+  camera(time, rise) { // 거실
+    shell('#c9d8e2', '#e9eff2', '#d9cfc0', '#6b553a26');
+    panelZ(-4.9, 1.5, -2.9, 3.7, -3.39, vgrad('#2f5d86', '#9fc6dd', 1.5, 3.7), '#ffffff');
+    line3([-3.9, 1.5, -3.38], [-3.9, 3.7, -3.38], '#fff', 4);
+    line3([-4.9, 2.6, -3.38], [-2.9, 2.6, -3.38], '#fff', 4);
+    glow(-3.35, 3.2, -3.38, .5, '#fff6d8cc');
+    const up = rise(0); // TV
+    panelZ(-1.5, 2.5 - up, 2.1, 2.5 + 1.05 * up, -3.38, '#0d1a24', '#2c4150');
+    panelZ(-1.38, 2.5 - .9 * up, 1.98, 2.5 + .93 * up, -3.37, vgrad('#123c52', '#1d6b78', 1.6, 3.4));
+    for (let i = 0; i < 14; i++) {
+      const tall = (.25 + Math.abs(Math.sin(time * 1.7 + i * .8)) * .8) * up;
+      panelZ(-1.2 + i * .22, 1.85, -1.06 + i * .22, 1.85 + tall, -3.36, '#8af0f4aa');
+    }
+    for (const [x, y] of [[3.1, 2.6], [4.2, 2.9]]) {
+      panelZ(x, y, x + .8, y + 1, -3.38, '#ffffff', '#6b553a');
+      panelZ(x + .1, y + .1, x + .7, y + .9, -3.37, x < 4 ? '#7fa79b' : '#8aa3c2');
+    }
+    box(.3, 0, -2.95, 4.2, .6 * rise(1), .8, 30, 30, 38);                     // TV 받침
+    box(-1, .6 * rise(1), -2.95, .5, .5 * rise(3), .4, 207, 26, 28);
+    face([[-2.4,.01,-1.8],[3.8,.01,-1.8],[3.8,.01,1.4],[-2.4,.01,1.4]], '#38566b');
+    face([[-2.15,.02,-1.55],[3.55,.02,-1.55],[3.55,.02,1.15],[-2.15,.02,1.15]], null, '#e3ddd3aa');
+    const s = rise(2); // 소파
+    shadow(2.7, -1.2, 2.8, 1.2);
+    box(2.7, .1, -1.75, 2.9, 1.15 * s, .35, 204, 28, 38);
+    box(2.7, .1, -1.2, 2.9, .45 * s, 1, 204, 26, 43);
+    for (const x of [2.02, 3.38]) box(x, .55 * s, -1.15, 1.3, .2 * s, .85, 204, 24, 55);
+    for (const x of [1.15, 4.25]) box(x, .1, -1.25, .28, .8 * s, 1.1, 204, 28, 36);
+    box(3.6, .75 * s, -1.35, .55, .5 * s, .18, 34, 62, 62);
+    box(.7, 0, -.2, .18, .4 * rise(3), .18, 30, 28, 28);                      // 탁자
+    box(.7, .4 * rise(3), -.2, 1.7, .1, .9, 30, 34, 46);
+    box(1.1, .5 * rise(3), -.3, .22, .24 * rise(4), .22, 0, 0, 94);
+    box(4.7, 0, -2.6, .08, 2.5 * rise(4), .08, 207, 20, 26);                  // 스탠드 조명
+    glow(4.7, 2.5 * rise(4), -2.6, 1.7, '#ffd98a66');
+    box(4.7, 2.35 * rise(4), -2.6, .7, .45, .7, 40, 70, 82);
+    box(-4.8, 0, -2.6, .7, .6 * rise(3), .7, 207, 20, 32);                    // 화분
+    for (const [dx, y, w] of [[0, .6, .9], [-.15, 1.1, .6], [.2, 1.45, .45]]) box(-4.8 + dx, y * rise(4), -2.6, w, .5 * rise(4), w, 150, 30, 36);
+
+    // 주인공: 카메라
+    const c = rise(5), x = -2.3, z = .9;
+    const fan = [at(x + .9, 1.95, z)];
+    const sweep = calm.matches ? 0 : Math.sin(time * .8) * .35;
+    for (let a = -.45; a <= .46; a += .09) fan.push(at(x + .9 + Math.cos(a + sweep - .25) * 4.2, .05, z + Math.sin(a + sweep - .25) * 4.2));
+    poly(fan, alarmNow() ? '#c93a1724' : '#0b7a8624');
+    shadow(x, z, 1.7, 1.3, .38);
+    box(x, 0, z, 1.5, .2 * c, 1.15, 205, 20, 62);
+    box(x, .2 * c, z, .3, 1.3 * c, .3, 205, 18, 56);
+    box(x, 1.45 * c, z, 1.7, 1.15 * c, 1.15, 205, 16, 91);
+    const disc2 = (r, depth, fill, stroke) => face(Array.from({length:32}, (_, i) => [x + .18 + Math.cos(i / 32 * 6.283) * r * c, 2.03 * c + Math.sin(i / 32 * 6.283) * r * c, depth]), fill, stroke);
+    for (let i = 0; i <= 6; i++) disc2(.5, z + .58 + i * .04, '#1d2b35'); // 튀어나온 렌즈 통
+    disc2(.5, z + .83, '#2c3f4d', '#8fa6b5');
+    disc2(.36, z + .84, '#0b1c28', '#0b7a86');
+    disc2(.22, z + .85, '#12506a');
+    disc2(.09, z + .86, '#4fd8e8');
+    glow(x + .08, 2.14 * c, z + .87, .14, '#ffffffcc');
+    const blink = calm.matches || Math.sin(time * 4) > 0;
+    box(x - .4, 2.6 * c, z + .3, .16, .1, .16, alarmNow() ? 12 : 140, 75, blink ? 54 : 32);
+    glow(x - .4, 2.65 * c, z + .3, .35, alarmNow() ? '#ff5a2a88' : '#4dff9a66');
+    if (c > .9) streams([x, 2.6, z], [5.4, 4.3, -1], .9, 4, .24, time, 7);
+  },
+
+  gateway(time, rise) { // 책상 위의 라즈베리파이
+    shell('#132b3b', '#21465a', '#1a2f3d', '#8af0f414');
+    const up = rise(0); // 로그 모니터
+    panelZ(-3.6, 2.6 - up, 1.2, 2.6 + 1.6 * up, -3.38, '#06121b', '#4a6a7e');
+    const lines = records.slice(0, 4).map(([t, text]) => `${t}  ${text}`);
+    while (lines.length < 6) lines.push(['수집  wlan0 패킷 헤더', '특징 추출  30초 구간', (state === 'normal' ? '판정  평소 범위' : '판정  평소와 다름'), '저장  통신 정보만'][(lines.length + Math.floor(time)) % 4]);
+    if (up > .95) lines.forEach((text, i) => label3(-1.2, 3.75 - i * .4, -3.36, text, .22, text.includes('차단') || text.includes('이상') ? '#ff8d66' : '#7ee8b8', 400));
+    for (let i = 0; i < 3; i++) { // 벽 선반의 상태 등
+      box(3.4, 1.7 + i * .75, -3.15, 1.8, .42 * rise(1 + i), .4, 207, 30, 30);
+      for (let k = 0; k < 6; k++) panelZ(2.7 + k * .2, 1.85 + i * .75, 2.8 + k * .2, 1.93 + i * .75, -2.94, (Math.sin(time * 5 + k * 2 + i) > 0 ? '#6fffb0' : '#1f6b50'));
+    }
+    const d = rise(2); // 책상
+    for (const x of [-4.2, 4.2]) for (const z of [-1.3, 1.5]) box(x, 0, z, .22, .7 * d, .22, 30, 26, 26);
+    box(0, .7 * d, .1, 9.2, .2, 3.4, 30, 34, 40);
+    const b = rise(3), y = .9;
+    shadow(0, .2, 4.4, 2.5, .4);
+    box(0, y, .2, 4.3, .18 * b, 2.5, 165, 62, 27);                             // 기판
+    for (let i = 0; i < 6; i++) line3([-1.9, y + .19, -.75 + i * .34], [1.3, y + .19, -.75 + i * .34], '#9fffd022', 1.5);
+    for (let i = 0; i < 16; i++) box(-1.85 + i * .19, y + .18, -.85, .08, .2 * rise(4), .08, 45, 75, 62);
+    box(-.45, y + .18, .15, 1.05, .14 * b, 1.05, 207, 14, 16);
+    for (let i = 0; i < 6; i++) box(-.85 + i * .16, y + .32, .15, .08, .28 * rise(5), .95, 205, 10, 68); // 방열판
+    for (const z of [-.45, .35]) box(1.7, y + .18, z, .9, .6 * rise(4), .62, 205, 8, 74);                // USB
+    box(1.7, y + .18, 1.05, .9, .5 * rise(4), .6, 205, 8, 66);                                           // LAN
+    box(.75, y + .18, .85, .5, .1 * b, .4, 207, 14, 18);
+    const lamp = calm.matches || Math.sin(time * 6) > 0;
+    box(-1.85, y + .18, 1.1, .14, .09, .14, 140, 75, lamp ? 55 : 30);
+    box(-1.55, y + .18, 1.1, .14, .09, .14, alarmNow() ? 12 : 140, 75, 50);
+    glow(-1.85, y + .3, 1.1, .4, '#4dff9a66');
+    label3(.35, y + .2, 1.3, 'Raspberry Pi 4', .2, '#d8fff0');
+
+    // 검사 문: 지나가는 통신을 살핀다
+    const tone = alarmNow() ? '236,96,56' : '111,224,232', a = rise(6);
+    for (const z of [-1.2, 1.7]) box(.95, .9, z, .12, 2.1 * a, .12, alarmNow() ? 14 : 186, 70, 56);
+    box(.95, .9 + 2.1 * a, .25, .12, .12, 2.95, alarmNow() ? 14 : 186, 70, 56);
+    const scan = calm.matches ? .5 : (Math.sin(time * 2.4) + 1) / 2;
+    face([[.95,.9,-1.2],[.95,.9,1.7],[.95,.9 + 2.1 * a,1.7],[.95,.9 + 2.1 * a,-1.2]], `rgba(${tone},.13)`);
+    line3([.95, 1 + scan * 1.9 * a, -1.2], [.95, 1 + scan * 1.9 * a, 1.7], `rgba(${tone},.95)`, 2);
+    if (a > .9 && !calm.matches) {
+      for (let i = 0; i < 6; i++) {
+        const t = (time * .22 + i / 6) % 1, evil = state !== 'normal' && i % 2 === 0;
+        const stop = evil && state === 'blocked';
+        const px = stop ? -5 + Math.min(t * 1.5, 1) * 5.6 : -5 + t * 10;
+        const py = 2.1 + Math.sin(t * 9 + i) * .18, pz = -.3 + (i % 3) * .5;
+        if (stop && t > .67) { glow(.9, py, pz, .25 + (t - .67) * 2, '#ff5a2a99'); continue; }
+        glow(px, py, pz, .45, evil ? '#ff6a3a88' : '#4fe8f077');
+        box(px, py - .11, pz, .26, .22, .26, evil ? 14 : 186, 80, 58);
+      }
+    }
+  },
+
+  router(time, rise) { // 현관 옆 선반
+    shell('#d5dde2', '#eef1f3', '#c8bfb0', '#4a3a2a26');
+    panelZ(-4.9, 0, -3, 3.9, -3.39, '#7c6552', '#4f4036');                      // 현관문
+    panelZ(-4.65, .4, -3.25, 1.8, -3.38, '#8a7260'); panelZ(-4.65, 2.1, -3.25, 3.6, -3.38, '#8a7260');
+    glow(-3.3, 1.9, -3.36, .18, '#ffe7a8ff');
+    const now = new Date(), cx = 3.7, cy = 3.2; // 벽시계
+    face(Array.from({length:30}, (_, i) => [cx + Math.cos(i / 30 * 6.283) * .65, cy + Math.sin(i / 30 * 6.283) * .65, -3.38]), '#fff', '#1b2a35');
+    for (const [turn, len, w] of [[(now.getHours() % 12 + now.getMinutes() / 60) / 12, .34, 4], [now.getMinutes() / 60, .5, 3], [now.getSeconds() / 60, .55, 1]])
+      line3([cx, cy, -3.36], [cx + Math.sin(turn * 6.283) * len, cy + Math.cos(turn * 6.283) * len, -3.36], w > 1 ? '#1b2a35' : '#c93a17', w);
+    panelZ(-.9, 2.5, .5, 3.7, -3.38, '#fff', '#6b553a'); panelZ(-.78, 2.62, .38, 3.58, -3.37, '#8aa3c2');
+    panelZ(1.9, 1.1, 2.3, 1.5, -3.38, '#fff', '#9aa8b2');
+    const c = rise(1); // 수납장
+    shadow(.2, -.2, 5.4, 1.9);
+    for (const x of [-2.3, 2.7]) box(x, 0, -.2, .2, .2 * c, 1.6, 207, 20, 26);
+    box(.2, .2 * c, -.2, 5.4, .95 * c, 1.8, 30, 30, 44);
+    for (let i = 0; i < 3; i++) { box(-1.55 + i * 1.75, .3 * c, .73, 1.55, .72 * c, .04, 30, 30, 52); box(-1.55 + i * 1.75, .68 * c, .78, .4, .08, .05, 40, 30, 30); }
+    const r = rise(3), top = 1.15; // 공유기
+    shadow(-.2, -.1, 3, 1.4, .25);
+    box(-.2, top, -.1, 3, .5 * r, 1.45, 205, 14, 90);
+    box(-.2, top + .5 * r, -.1, 2.5, .08 * r, 1.05, 207, 20, 30);
+    for (const [dx, lean] of [[-1.3, -.35], [-.45, -.1], [.45, .1], [1.3, .35]]) {
+      line3([-.2 + dx, top + .45, -.75], [-.2 + dx + lean, top + .45 + 1.7 * rise(4), -.75], '#2c3f4d', 8);
+    }
+    for (let i = 0; i < 6; i++) {
+      const on = Math.sin(time * (3 + i) + i) > -.3;
+      box(-1.2 + i * .3, top + .2, .65, .12, .09, .04, 150, 75, on ? 52 : 30);
+    }
+    for (let i = 0; i < 3; i++) { // 퍼지는 전파
+      const w = calm.matches ? (i + 1) / 4 : (time * .45 + i / 3) % 1;
+      disc(-.2, top + 1.4 + w * 1.2, -.3, .4 + w * 3, null, `rgba(11,122,134,${(1 - w) * .7})`, 3);
+    }
+    box(2.3, top, -.3, .55, .55 * rise(4), .55, 0, 0, 90);                       // 꽃병
+    for (const [dx, y] of [[0, .55], [-.18, .85], [.16, 1.05]]) box(2.3 + dx, top + y * rise(5), -.3, .34, .32, .34, 150, 32, 38);
+    box(4.6, 0, -1.4, .7, 1.3 * rise(2), .7, 207, 22, 34);                       // 우산꽂이
+    line3([4.5, 1.3, -1.4], [4.2, 2.6 * rise(3), -1.4], '#c07a12', 6);
+    line3([4.75, 1.3, -1.4], [4.9, 2.4 * rise(3), -1.4], '#0b7a86', 6);
+    line3([1.3, 1.4, -.8], [2.1, 1.3, -3.36], '#2c3f4d', 3);
+    if (r > .9) {
+      streams([-5.4, 2.8, .8], [-1.4, 1.7, -.1], .9, 3, .28, time, 6);
+      streams([1, 1.7, -.1], [5.5, 3.8, .2], .9, 3, .28, time, 6);
+    }
+  },
+
+  phone(time, rise) { // 침실 협탁 위의 휴대폰
+    shell('#1d2f4a', '#39506e', '#6b5a4c', '#00000030');
+    panelZ(1.6, 1.8, 4.4, 4, -3.39, vgrad('#0a1630', '#274a72', 1.8, 4), '#cfd9e2');
+    line3([3, 1.8, -3.38], [3, 4, -3.38], '#cfd9e2', 4);
+    glow(3.7, 3.4, -3.37, .55, '#fff4c8ee');
+    for (let i = 0; i < 9; i++) glow(1.9 + (i * 7 % 9) * .27, 2.3 + (i * 5 % 9) * .17, -3.37, .07 + .03 * Math.sin(time * 2 + i), '#ffffffcc');
+    const bd = rise(1); // 침대
+    box(2.6, 0, -2, 4.6, .55 * bd, 2.2, 30, 26, 32);
+    box(2.6, .55 * bd, -1.95, 4.4, .35 * bd, 2.05, 210, 30, 82);
+    box(3.1, .9 * bd, -1.7, 3.4, .14 * bd, 1.65, 214, 34, 52);
+    box(1, .9 * bd, -2.5, 1.1, .3 * rise(3), .7, 0, 0, 94);
+    box(4.95, 0, -2, .2, 1.8 * bd, 2.3, 30, 30, 28);
+    const n = rise(2); // 협탁과 조명
+    box(-1.3, 0, .5, 5.2, .7 * n, 1.9, 30, 30, 36);
+    box(-3.3, .7 * n, -.1, .5, .12, .5, 40, 30, 40);
+    box(-3.3, .82 * n, -.1, .1, .9 * n, .1, 40, 30, 40);
+    glow(-3.3, 1.95 * n, -.1, 2.2, '#ffd58a70');
+    box(-3.3, 1.65 * n, -.1, .9, .6 * n, .9, 42, 80, 78);
+    box(.75, .7 * n, .8, .5, .5 * rise(4), .5, 200, 40, 70);                    // 컵
+
+    // 주인공: 휴대폰과 그 화면
+    const p = rise(3), z = .72, base = .7, tall = 3.35 * p;
+    shadow(-1.3, .6, 2.1, .8, .45);
+    box(-1.3, base, .55, 2.1, .14, .75, 207, 20, 50);
+    box(-1.3, base + .14, .55, 1.95, tall, .2, 208, 30, 16);
+    if (p < .92 || Math.cos(view.yaw) <= 0) return;
+    const f = .66, l = -2.17, rt = -.43, y0 = base + .28, y1 = base + .14 + tall - .14;
+    const bad = alarmNow(), tone = bad ? '#c93a17' : state === 'allowed' ? '#b5751a' : '#0b7a86';
+    panelZ(l, y0, rt, y1, f, vgrad('#f7fafb', '#dfe8ec', y0, y1, f));
+    label3(-1.3, y1 - .18, f + .01, clock().slice(0, 5), .16, '#1b2a35');
+    const beat = calm.matches ? 0 : Math.sin(time * (bad ? 8 : 2.5)) * .03;
+    const ring = radius => Array.from({length:28}, (_, i) => [-1.3 + Math.cos(i / 28 * 6.283) * radius, y1 - .85 + Math.sin(i / 28 * 6.283) * radius, f + .01]);
+    face(ring(.46 + beat * 2), tone + '26'); face(ring(.34), tone);
+    label3(-1.3, y1 - .85, f + .02, bad ? '!' : '✓', .34, '#fff');
+    label3(-1.3, y1 - 1.45, f + .01, {normal:'안전해요', leaking:'전송 감지', blocked:'차단했어요', allowed:'허용함'}[state], .22, tone);
+    label3(-1.3, y1 - 1.72, f + .01, '거실 카메라 영상', .12, '#5a6b77', 400);
+    samples.slice(-20).forEach((v, i) => panelZ(l + .1 + i * .077, y0 + .55, l + .15 + i * .077, y0 + .57 + v * .14, f + .01, tone));
+    if (state !== 'normal') { // 알림이 위에서 내려온다
+      panelZ(l + .08, y0 + .06, rt - .08, y0 + .46, f + .02, tone);
+      label3(-1.3, y0 + .26, f + .03, bad ? '낯선 서버 ' + (state === 'blocked' ? '차단' : '전송 중') : '허용한 연결', .13, '#fff');
+    } else label3(-1.3, y0 + .28, f + .01, '알림 없음', .12, '#8b9aa4', 400);
+  }
+};
+function drawRoom(time, t) {
+  const rise = i => { const k = Math.min(Math.max((t - .05 - i * .09) / .65, 0), 1); return k >= 1 ? 1 : 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2; }; // 살짝 튀어 오르는 등장
+  ctx.save();
+  rooms[scene](time, rise);
+  ctx.restore();
+}
+
 /* ---------- 한 장면 ---------- */
 let born = performance.now(), covered = true;
 let serverTarget = 0;
@@ -491,6 +986,10 @@ function frame(now) {
     return 1 - (1 - t) ** 3;
   };
   ctx.clearRect(0, 0, W, H);
+  if (scene) {
+    drawRoom(time, calm.matches ? 9 : (now - sceneAt) / 1000);
+    return void requestAnimationFrame(frame);
+  }
 
   dome += ((state === 'blocked' ? 1 : 0) - dome) * (calm.matches ? 1 : .08);
   ground(time);
@@ -523,6 +1022,7 @@ function frame(now) {
   const wired = calm.matches || now - born > 1500;
   if (wired) {
     for (const seg of videoPath) cable(seg, '#0b7a8673', 2.5);
+    if (viewing === 'A2') cable(lte, '#0b7a8673', 2.5);
     if (serverTarget && serverShown > .5) {
       if (state === 'blocked') {
         cable(rs, '#c93a1799', 2, [5, 9]);
@@ -538,12 +1038,13 @@ function frame(now) {
   }
   shield(time);
   if (wired && !calm.matches) {
-    comets(videoPath, '14,150,166', 5, .17, time, 5);
-    if (state === 'leaking') comets(evilPath, '236,78,32', 11, .27, time, 7);
-    if (state === 'allowed') comets(evilPath, '224,146,20', 8, .23, time, 6);
+    comets(videoPath, '14,150,166', viewing === 'A' ? 11 : 5, viewing === 'A' ? .26 : .17, time, viewing === 'A' ? 6 : 5);
+    if (viewing === 'A2') comets([cg, gr, lte], '14,150,166', 8, .2, time, 6);
+    if (state === 'leaking') comets(current.inbound ? inboundPath : evilPath, '236,78,32', current.count, current.speed, time, 7);
+    if (state === 'allowed') comets(current.inbound ? inboundPath : evilPath, '224,146,20', 8, .23, time, 6);
     if (state === 'blocked') {
-      comets(stopPath, '236,78,32', 3, .5, time, 6);
-      const hit = (time * 1.5) % 1, p = project(...cg(.96));
+      comets(current.inbound ? stopInbound : stopPath, '236,78,32', 3, .5, time, 6);
+      const hit = (time * 1.5) % 1, p = project(...(current.inbound ? gr(.04) : cg(.96)));
       ctx.strokeStyle = `rgba(224,82,44,${1 - hit})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(p.x, p.y, 4 + hit * 22, 0, Math.PI * 2); ctx.stroke();
     }
@@ -567,35 +1068,90 @@ const table = rows => `<table>${rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}<
 const chart = () => `<h3>카메라가 보내는 양</h3><div class="big" id="speed"></div><svg class="spark" viewBox="0 0 590 160" preserveAspectRatio="none" aria-hidden="true"><polyline id="line"/></svg>`;
 const mineButton = () => state === 'blocked' ? '<button class="act" data-mine>내가 한 거예요</button>' : '';
 
+const stats = rows => `<div class="stats">${rows.map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+const card = (title, body) => `<div class="card"><h3>${title}</h3>${body}</div>`;
+const graph = title => card(title, '<div class="big" id="speed"></div><svg class="spark" viewBox="0 0 590 160" preserveAspectRatio="none" aria-hidden="true"><polyline id="line"/></svg><div class="axis"><span>30초 전</span><span>지금</span></div>');
+const bars = (values, evilLast) => `<div class="bars">${values.map((v, i) => `<i class="${evilLast && i === values.length - 1 ? 'evil' : ''}" style="--h:${v}%"></i>`).join('')}</div><div class="axis"><span>12시간 전</span><span>지금</span></div><p>예시 값입니다.</p>`;
+const ring = (percent, text, name) => `<div class="ring"><div><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" stroke="#e3e9ed"/><circle class="val" cx="50" cy="50" r="43" stroke="#0b7a86" stroke-linecap="round" pathLength="100" stroke-dasharray="${percent} 100"/></svg><b>${text}</b></div>${name}</div>`;
+const share = () => {
+  const evil = state === 'leaking' || state === 'allowed' ? current.share : 0;
+  return card('지금 보내는 상대', `<div class="donut"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="base" cx="50" cy="50" r="40"/><circle class="part" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${100 - evil} 100"/><circle class="part evil" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${evil} 100" stroke-dashoffset="${evil - 100}"/></svg><ul><li>내 휴대폰 ${100 - evil}%</li><li class="evil">낯선 서버 ${evil}%</li></ul></div>`);
+};
+const measures = () => state === 'normal'
+  ? [['보내는 속도', `${viewing ? scenarios[viewing].rate : .4} Mbps`], ['상대', '허용한 내 휴대폰'], ['이상 점수', '0.38 (기준 0.60)']]
+  : current.rows ? [...current.rows, ['판정', state === 'leaking' ? '분석 중' : state === 'blocked' ? '차단' : '허용함']]
+  : [['보내는 속도', `${current.rate} Mbps (평소 0.2~0.8)`], ['송신 ÷ 수신', `${current.ratio} (평소 8~20배)`], ['이상 점수', state === 'leaking' ? '분석 중' : `${current.score} (기준 0.60)`]];
+const verdict = () => card('판정 근거', table(measures()));
+const blockList = () => card('차단한 연결', table([
+  ...(blockedOld.on ? [[blockedOld.address, '<button data-release>해제</button>']] : []),
+  ...(state === 'blocked' ? [[EVIL, '방금']] : []),
+  ...(!blockedOld.on && state !== 'blocked' ? [['없음', '']] : [])
+]) + mineButton());
+const pipeline = () => {
+  const names = ['수집', '분석', '판정', '차단'];
+  const step = {normal:2, leaking:2, blocked:3, allowed:2}[state];
+  return card('게이트웨이가 하는 일', `<div class="pipe">${names.map((n, i) => `<span class="${state === 'blocked' && i === 3 ? 'hit' : i <= step ? 'on' : ''}">${n}</span>`).join('')}</div>`);
+};
+
 const pages = {
   camera: () => `<h2>거실 카메라</h2><p>영상 내용은 보지 않고 통신 정보만 분석합니다.</p>
-    ${table([['상태', '연결됨'], ['기기', 'ESP32-CAM'], ['IP', '192.168.50.x'], ['네트워크', '카메라 전용 Wi-Fi']])}${chart()}`,
+    ${stats([['상태', '연결됨'], ['기기', 'ESP32-CAM'], ['IP', '192.168.50.x'], ['네트워크', '카메라 전용 Wi-Fi']])}
+    ${graph('카메라가 보내는 양')}${share()}${verdict()}
+    ${card('시간대별 보낸 양', bars([22, 24, 20, 31, 45, 38, 27, 25, 33, 41, 29, state === 'normal' ? 26 : Math.round(current.rate * 30)], state !== 'normal'))}`,
   gateway: () => `<h2>게이트웨이</h2><p>카메라의 모든 통신이 여기를 지나갑니다.</p>
-    ${table([['CPU', '23%'], ['메모리', '1.1GB / 4GB'], ['온도', '52℃'], ['탐지 프로그램', '실행 중']])}
-    <h3>차단한 연결</h3>
-    ${table([
-      ...(blockedOld.on ? [[blockedOld.address, '<button data-release>해제</button>']] : []),
-      ...(state === 'blocked' ? [[EVIL, '방금']] : []),
-      ...(!blockedOld.on && state !== 'blocked' ? [['없음', '']] : [])
-    ])}${mineButton()}
-    <h3>최근 기록</h3>${table(records.slice(0, 5))}`,
-  router: () => `<h2>공유기</h2><p>게이트웨이를 통과한 통신만 인터넷으로 나갑니다.</p>`,
-  phone: () => `<h2>내 휴대폰</h2><p>허용한 상대라서 영상이 그대로 전달됩니다.</p>${table([['IP', '192.168.0.12'], ['상태', '영상 받는 중']])}`,
-  server: () => {
-    const score = state === 'leaking' ? '분석 중' : '0.81 (기준 0.60)';
-    return `<h2>낯선 서버</h2><p>${states[state].subline}</p>
-    ${table([['주소', EVIL], ['보내는 속도', '3.2 Mbps (평소 0.2~0.8)'], ['송신 ÷ 수신', '95배 (평소 8~20배)'], ['이상 점수', score]])}
-    ${steps.length ? `<h3>탐지에서 차단까지</h3>${table(steps)}<p>시연용 시간입니다. 실제 측정값이 아닙니다.</p>` : ''}${mineButton()}`;
-  },
-  test: () => `<h2>실험 결과</h2>
-    ${table([['유출 탐지율', '목표 90% 이상'], ['정상 접속 오탐률', '목표 5% 미만'], ['차단 적용 시간', '목표 1초 이내'], ['전달 지연', '목표 10ms 이내'], ['탐지 소요 시간', '실험 후 결정']])}
-    <p>모두 측정 전입니다. 실험을 마치면 측정값으로 바꿉니다.</p>`
+    <div class="rings">${ring(23, '23%', 'CPU')}${ring(28, '1.1GB', '메모리 4GB 중')}${ring(52, '52℃', '온도')}</div>
+    ${pipeline()}${blockList()}
+    ${card('최근 기록', table(records.slice(0, 5)))}
+    ${card('프로그램 상태', table([['탐지 프로그램', '실행 중'], ['차단 규칙', (blockedOld.on ? 1 : 0) + (state === 'blocked' ? 1 : 0) + '건'], ['영상 저장', '하지 않음']]))}`,
+  router: () => `<h2>공유기</h2><p>게이트웨이를 통과한 통신만 인터넷으로 나갑니다.</p>
+    ${stats([['연결된 장치', '2대'], ['인터넷', '연결됨'], ['게이트웨이', '유선 연결'], ['막힌 연결', state === 'blocked' ? '1건 발생' : '새 차단 없음']])}
+    ${graph('카메라에서 올라오는 양')}
+    ${card('연결된 장치', table([['게이트웨이 (Raspberry Pi 4)', '유선'], ['내 휴대폰', '192.168.0.12']]))}
+    ${card('시간대별 통과한 양', bars([48, 52, 40, 36, 58, 71, 64, 55, 60, 82, 66, 57], false))}`,
+  phone: () => `<h2>내 휴대폰</h2><p>허용한 상대라서 영상이 그대로 전달됩니다.</p>
+    ${stats([['IP', '192.168.0.12'], ['상태', '영상 받는 중'], ['허용 목록', '등록됨'], ['새 알림', state === 'normal' ? '없음' : '1건']])}
+    ${state === 'blocked' ? card('알림', `<p>낯선 서버로 가는 전송을 막았어요. 직접 한 일이라면 알려 주세요.</p>${mineButton()}`) : ''}
+    ${graph('지금 상황')}
+    ${card('알림 내역', table(records.slice(0, 5)))}
+    ${card('시간대별 시청', bars([0, 0, 12, 0, 0, 34, 61, 8, 0, 0, 47, 72], false))}`,
+  server: () => `<h2>낯선 서버</h2><p>${$('subline').textContent}</p>
+    ${table([['주소', EVIL], ...measures()])}
+    ${steps.length ? `<h3>탐지에서 차단까지</h3>${table(steps)}<p>시연용 시간입니다. 실제 측정값이 아닙니다.</p>` : ''}${mineButton()}`,
+  lab: () => {
+    const count = status => catalog.filter(row => row[5] === status).length;
+    const item = ([kind, name, situation, detect, response, status, playId]) => `<article class="case ${kind === '정상' ? 'ok' : status === '못 막음' ? 'out' : ''}" data-kind="${kind}">
+      <header><b>${name}</b><span class="tagline">${status}</span></header><p>${situation}</p>
+      <dl><dt>분류</dt><dd>${kind}</dd><dt>탐지</dt><dd>${detect}</dd><dt>대응</dt><dd>${response}</dd></dl>
+      ${playId ? `<button data-play="${playId}">${played.has(playId) ? '다시 재생' : '지도에서 재생'}</button>` : ''}</article>`;
+    return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 재생은 화면 시연이며 실제 실험 결과가 아닙니다.</p>
+    ${card('시나리오 찾기', `<input id="find" type="search" placeholder="예: 비밀번호, 유출, DNS" aria-label="시나리오 검색"><div class="chips">${kinds.map(k => `<button data-kind-filter="${k}">${k}</button>`).join('')}</div>`)}
+    ${card('<span id="found"></span>', catalog.map(item).join('') + '<p id="nothing" hidden>맞는 상황이 없습니다. 검색어를 바꾸거나 전체를 눌러 보세요.</p>')}
+    ${card('진행 상황', table([['전체 상황', `${catalog.length}개`], ['실험 완료', `${count('실험 완료')}개`], ['계획', `${count('계획')}개`], ['못 막음', `${count('못 막음')}개`]]))}
+    ${card('목표 지표', [['유출 탐지율', '90% 이상'], ['정상 접속 오탐률', '5% 미만'], ['차단 적용 시간', '1초 이내'], ['전달 지연', '10ms 이내'], ['탐지 소요 시간', '실험 후 결정']].map(([name, goal]) => `<div class="goal"><div><span>${name}</span><b>${goal}</b></div><s></s></div>`).join('') + '<p>모두 측정 전입니다. 실험을 마치면 측정값으로 바꿉니다.</p>')}`;
+  }
 };
+
+// 분류 단추와 검색어로 목록을 거른다 (다시 그리지 않아 입력이 끊기지 않는다)
+function sift() {
+  const word = filter.text.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('.case').forEach(el => {
+    el.hidden = !((filter.kind === '전체' || el.dataset.kind === filter.kind) && el.textContent.toLowerCase().includes(word));
+    if (!el.hidden) shown++;
+  });
+  document.querySelectorAll('[data-kind-filter]').forEach(b => b.setAttribute('aria-pressed', b.dataset.kindFilter === filter.kind));
+  $('find').value = filter.text;
+  $('found').textContent = `상황 ${shown}개`;
+  $('nothing').hidden = shown > 0;
+}
 
 const render = () => {
   if (!selected) return;
+  const typing = document.activeElement?.id === 'find';
   $('content').innerHTML = pages[selected]();
+  [...$('content').children].forEach((el, i) => el.style.setProperty('--n', i));
   drawSpark();
+  if (selected === 'lab') { sift(); if (typing) $('find').focus(); }
 };
 function drawSpark() {
   const points = samples.map((v, i) => `${i * 10},${155 - v * 40}`).join(' ');
@@ -605,55 +1161,208 @@ function drawSpark() {
   $('line').setAttribute('points', points);
   $('speed').textContent = samples[59].toFixed(1) + ' Mbps';
 }
-function open(id) {
-  selected = id;
-  panel.classList.add('open');
+const portal = $('portal');
+let freshTimer = 0;
+function showPanel() {
+  panel.classList.add('open', 'fresh');
   document.body.classList.add('focus');
-  const n = nodes[id];
-  Object.assign(goal, n ? {tx:n.x, tz:n.z, zoom: narrow ? 1.5 : 1.55} : {tx:overview().tx, tz:0, zoom:.9});
   render();
   panel.scrollTop = 0;
+  clearTimeout(freshTimer);
+  freshTimer = setTimeout(() => panel.classList.remove('fresh'), 1600);
 }
-function close() {
-  selected = null;
+// 카메라가 장치로 당겨 들어가고(back이면 물러나고) 다음 장면에 초점이 맞는다
+function dive(point, swapScene, back) {
+  if (calm.matches) return swapScene();
+  diving = true;
+  document.body.classList.add('zooming');
+  const focus = at => {
+    canvas.style.transformOrigin = at.x + 'px ' + at.y + 'px';
+    portal.style.setProperty('--x', at.x + 'px');
+    portal.style.setProperty('--y', at.y + 'px');
+  };
+  const sharp = {transform:'scale(1)', filter:'blur(0px)'};
+  focus(point);
+  portal.classList.add('on');
+  const leaving = canvas.animate(back
+    ? [sharp, {transform:'scale(1.2)', filter:'blur(9px)'}]
+    : [sharp, {transform:'scale(2)', filter:'blur(1px)', offset:.62}, {transform:'scale(4)', filter:'blur(9px)'}],
+    {duration:640, easing:'cubic-bezier(.5,0,.8,.6)', fill:'forwards'});
+  setTimeout(() => {
+    swapScene();
+    focus({x:narrow ? W / 2 : (W - 490) / 2, y:H * (narrow ? .25 : .55)});
+    leaving.cancel();
+    canvas.animate([{transform:`scale(${back ? 2.2 : 1.12})`, filter:'blur(12px)'}, sharp],
+      {duration:850, easing:'cubic-bezier(.1,.8,.2,1)'});
+    portal.classList.remove('on');
+  }, 640);
+  setTimeout(() => { document.body.classList.remove('zooming'); diving = false; canvas.style.transformOrigin = ''; }, 1500);
+}
+function enterRoom(id) {
+  scene = id; selected = id; sceneAt = performance.now();
+  document.body.classList.add('room');
+  document.body.classList.toggle('lab', id === 'lab');
+  document.body.classList.toggle('night', id === 'gateway' || id === 'phone');
+  $('close').textContent = '지도로';
+  Object.assign(goal, {yaw:-.2, pitch:.34, zoom:1, tx:0, tz:-.4});
+  Object.assign(view, goal);
+  if (!calm.matches) Object.assign(view, {yaw:-.34, pitch:.42, zoom:.6});
+  markRoom();
+  showPanel();
+}
+function leaveRoom() {
+  scene = null;
+  document.body.classList.remove('room', 'night', 'lab');
+  $('close').textContent = '닫기';
+  markRoom();
+}
+const order = ['camera', 'gateway', 'router', 'phone']; // 데이터가 지나가는 순서
+const neighbor = (id, dir) => order[(order.indexOf(id) + dir + order.length) % order.length];
+function markRoom() {
+  if (scene && scene !== 'lab') for (const [button, dir] of [['prev', -1], ['next', 1]]) {
+    const name = nodes[neighbor(scene, dir)].name;
+    $(button).querySelector('b').textContent = name;
+    $(button).setAttribute('aria-label', name + ' 화면으로');
+  }
+  document.querySelectorAll('[data-open]').forEach(b => b.setAttribute('aria-current', b.dataset.open === scene));
+}
+function streaks(dir) {
+  const sweep = $('sweep');
+  sweep.style.visibility = 'visible';
+  sweep.replaceChildren(...Array.from({length:22}, () => {
+    const line = document.createElement('i');
+    line.style.top = Math.random() * 100 + '%';
+    line.style.opacity = .35 + Math.random() * .65;
+    const from = dir > 0 ? 230 : -100, to = dir > 0 ? -100 : 230, flip = dir > 0 ? -1 : 1;
+    line.animate([{transform:`translateX(${from}%) scaleX(${flip})`}, {transform:`translateX(${to}%) scaleX(${flip})`}],
+      {duration:380 + Math.random() * 260, delay:Math.random() * 220, easing:'cubic-bezier(.5,0,.2,1)', fill:'both'});
+    return line;
+  }));
+  setTimeout(() => sweep.style.visibility = 'hidden', 900);
+}
+// 옆 장치로: 방 전체가 입체로 돌아 나가고 다음 방이 돌아 들어온다
+function step(dir) {
+  if (!scene || scene === 'lab' || diving) return;
+  const next = neighbor(scene, dir);
+  if (calm.matches) return enterRoom(next);
+  diving = true;
+  const turn = side => ({transform:`perspective(1100px) translateX(${side * 55}%) rotateY(${-side * 48}deg) scale(.72)`, filter:'blur(9px) brightness(.55)', opacity:0});
+  const still = {transform:'perspective(1100px) translateX(0%) rotateY(0deg) scale(1)', filter:'blur(0px) brightness(1)', opacity:1};
+  canvas.style.transformOrigin = '';
+  const leaving = canvas.animate([still, turn(-dir)], {duration:380, easing:'cubic-bezier(.6,0,.8,.4)', fill:'forwards'});
   panel.classList.remove('open');
-  document.body.classList.remove('focus');
-  Object.assign(goal, overview());
+  streaks(dir);
+  setTimeout(() => {
+    enterRoom(next);
+    leaving.cancel();
+    canvas.animate([turn(dir), still], {duration:560, easing:'cubic-bezier(.15,.8,.2,1)'});
+  }, 380);
+  setTimeout(() => diving = false, 950);
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('toHome').onclick = () => close();
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+});
+
+function open(id) {
+  if (diving) return;
+  if (rooms[id]) {
+    if (scene === id) return;
+    const n = nodes[id];
+    const from = scene || !n ? {x: W / 2, y: H / 2} : project(n.x, n.h / 2, n.z);
+    panel.classList.remove('open');
+    return dive(from, () => enterRoom(id));
+  }
+  if (scene) leaveRoom();
+  selected = id;
+  const n = nodes[id];
+  Object.assign(goal, n ? {tx:n.x, tz:n.z, zoom: narrow ? 1.5 : 1.55} : {yaw:overview().yaw, pitch:overview().pitch, tx:overview().tx, tz:0, zoom:.9});
+  showPanel();
+}
+function close(instant) {
+  const wasRoom = scene;
+  const out = () => {
+    selected = null;
+    panel.classList.remove('open');
+    document.body.classList.remove('focus');
+    if (wasRoom) {
+      leaveRoom();
+      const n = nodes[wasRoom] || {x:overview().tx, z:0};
+      Object.assign(view, overview(), {tx:n.x, tz:n.z, zoom:2.6, yaw:overview().yaw + .5});
+    }
+    Object.assign(goal, overview());
+  };
+  if (diving) return;
+  if (wasRoom && instant !== true) return dive({x: W / 2, y: H / 2}, out, true);
+  out();
 }
 
 /* ---------- 상태 ---------- */
 function setState(next) {
   state = next;
   document.body.classList.toggle('alarm', next === 'leaking' || next === 'blocked');
-  $('headline').textContent = states[next].headline;
-  $('subline').textContent = states[next].subline;
-  $('demo').textContent = next === 'normal' ? '유출 시연' : '처음으로 되돌리기';
+  const words = next === 'normal' && viewing ? {headline:scenarios[viewing].head, subline:scenarios[viewing].sub}
+    : next === 'leaking' ? {headline:current.head, subline:current.sub}
+    : next === 'blocked' ? {headline:states.blocked.headline, subline:current.done}
+    : states[next];
+  $('headline').textContent = words.headline;
+  $('subline').textContent = words.subline;
+  $('demo').textContent = next === 'normal' && !viewing ? '유출 시연' : '처음으로 되돌리기';
   serverTarget = next === 'normal' ? 0 : 1;
   tags.server.querySelector('small').textContent = {blocked:'차단됨', allowed:'허용함'}[next] || EVIL;
   tags.server.classList.toggle('bad', next !== 'allowed');
   tags.gateway.querySelector('small').textContent = next === 'blocked' ? '연결 1건 차단' : 'Raspberry Pi 4';
   render();
 }
-function startLeak() {
-  close();
-  steps = [['전송 시작', clock()]];
+function startLeak(id = 'D') {
+  timers.forEach(clearTimeout);
+  timers = [];
+  viewing = null;
+  current = scenarios[id];
+  played.add(id);
+  if (!scene) close();
+  steps = [[current.first || '전송 시작', clock()]];
   setState('leaking');
   timers.push(setTimeout(() => { steps.push(['이상 감지', clock()]); record('이상 통신 감지'); render(); }, 3000));
   timers.push(setTimeout(() => { steps.push(['차단 규칙 적용', clock()]); record(`${EVIL} 차단`); setState('blocked'); }, 3600));
-  timers.push(setTimeout(() => { steps.push(['전송 중단 확인', clock()]); render(); }, 4600));
+  timers.push(setTimeout(() => { steps.push([current.last || '전송 중단 확인', clock()]); render(); }, 4600));
 }
 function reset() {
   timers.forEach(clearTimeout);
   timers = []; steps = []; records = [];
   blockedOld.on = true;
+  viewing = null;
+  current = scenarios.D;
   record('카메라 연결됨');
-  close();
+  if (!scene) close();
   setState('normal');
 }
 
-$('demo').onclick = () => state === 'normal' ? startLeak() : reset();
-$('home').onclick = close;
-$('close').onclick = close;
+$('demo').onclick = () => state === 'normal' && !viewing ? startLeak() : reset();
+
+// 실험실에서 고른 시나리오를 지도에서 재생한다
+function play(id) {
+  if (diving) return;
+  timers.forEach(clearTimeout);
+  timers = []; steps = []; records = [];
+  blockedOld.on = true;
+  viewing = null;
+  record('카메라 연결됨');
+  setState('normal');
+  close();
+  timers.push(setTimeout(() => {
+    if (!scenarios[id].normal) return startLeak(id);
+    viewing = id;
+    played.add(id);
+    record(`${scenarios[id].name}: 허용한 연결`);
+    setState('normal');
+  }, calm.matches ? 0 : 1800));
+}
+$('close').onclick = () => close();
+panel.addEventListener('input', e => { if (e.target.id === 'find') { filter.text = e.target.value; sift(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => open(b.dataset.open));
 panel.addEventListener('click', e => {
@@ -662,6 +1371,10 @@ panel.addEventListener('click', e => {
     record(`${EVIL} 허용 목록에 등록`);
     setState('allowed');
   }
+  const chip = e.target.closest('[data-kind-filter]');
+  if (chip) { filter.kind = chip.dataset.kindFilter; return sift(); }
+  const chosen = e.target.closest('[data-play]');
+  if (chosen) return play(chosen.dataset.play);
   if (e.target.matches('[data-release]') && confirm(`${blockedOld.address}의 차단을 해제할까요?`)) {
     blockedOld.on = false;
     record(`${blockedOld.address} 차단 해제`);
@@ -682,11 +1395,12 @@ canvas.onpointermove = e => {
   drag.moved += Math.abs(dx) + Math.abs(dy);
   drag.x = e.clientX; drag.y = e.clientY;
   goal.yaw -= dx * .007;
-  goal.pitch = Math.min(Math.max(goal.pitch + dy * .005, .35), 1.3);
+  goal.pitch = Math.min(Math.max(goal.pitch + dy * .005, scene ? .16 : .35), scene ? .75 : 1.3);
+  if (scene) goal.yaw = Math.min(Math.max(goal.yaw, -.65), .65);
 };
 canvas.onpointerup = e => {
   canvas.classList.remove('drag');
-  if (drag && drag.moved < 6) {
+  if (drag && drag.moved < 6 && !scene) {
     const hit = Object.entries(nodes)
       .filter(([id]) => id !== 'server' || serverShown > .6)
       .map(([id, n]) => { const p = project(n.x, n.h / 2, n.z); return [id, Math.hypot(p.x - e.clientX, p.y - e.clientY)]; })
@@ -703,7 +1417,9 @@ canvas.addEventListener('wheel', e => {
 
 setInterval(() => {
   const high = state === 'leaking' || state === 'allowed';
-  samples.push((high ? 3.2 : .4) + (Math.random() - .5) * (high ? .4 : .16));
+  const resting = current.pulse && ++tick % 6 > 1; // 비컨은 띄엄띄엄 보낸다
+  const rate = high ? (resting ? .4 : current.rate) : viewing ? scenarios[viewing].rate : .4;
+  samples.push(rate + (Math.random() - .5) * (rate > 1 ? .4 : .14));
   samples.shift();
   drawSpark();
 }, 500);
@@ -869,6 +1585,7 @@ $('start').onclick = () => {
   setTimeout(flyIn, 520);
 };
 function showIntro() {
+  close(true);
   reset();
   covered = true;
   intro.hidden = false;
