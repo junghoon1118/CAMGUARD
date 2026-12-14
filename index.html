@@ -18,10 +18,9 @@ h2{font-size:14px;margin-bottom:8px}
 /* 시작 화면과 메뉴 화면 */
 .screen{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:32px max(24px,calc(50% - 320px))}
 .screen.gone{transform:translateY(-100%);visibility:hidden;transition:transform .45s cubic-bezier(.7,0,.2,1),visibility 0s .45s}
-#intro{z-index:10;background:var(--ink);color:#fff;align-items:flex-start}
+#intro{z-index:10;background:var(--ink);color:#fff;align-items:center;text-align:center}
 #intro h1{font:700 clamp(36px,8vw,64px)/1.1 "Segoe UI",system-ui,sans-serif;letter-spacing:-.01em}
 #intro p{color:#b4b9bf;font-size:16px;margin:12px 0 32px}
-#enter{background:#fff;border-color:#fff;padding:10px 36px;font-weight:700}
 #hub{z-index:9;background:radial-gradient(900px 500px at 50% -10%,#1f3a2c,transparent 70%),var(--ink);color:#fff;padding:32px max(20px,calc(50% - 540px))}
 #hub h2{font:700 30px/1.2 "Segoe UI",system-ui,sans-serif}
 #hub .lead{color:#9aa1a8;margin:4px 0 24px}
@@ -135,10 +134,11 @@ td{font-variant-numeric:tabular-nums}
 #intro.gone{transform:none;opacity:0;visibility:hidden;transition:none}
 #intro>*{flex:none}
 #intro.leaving>:not(#enter){opacity:0;transform:scale(1.08);filter:blur(6px);transition:.45s ease-in}
-#enter{position:relative;overflow:hidden;isolation:isolate;padding:14px 56px;letter-spacing:.24em;text-indent:.24em;transition:letter-spacing .3s,box-shadow .3s}
-#enter::before{content:"";position:absolute;inset:0;z-index:-1;background:#7df0a8;transform:scaleX(0);transform-origin:right;transition:transform .4s cubic-bezier(.7,0,.2,1)}
-#enter:hover,#enter:focus-visible{letter-spacing:.36em;text-indent:.36em;box-shadow:0 8px 30px #7df0a840}
-#enter:hover::before,#enter:focus-visible::before{transform:scaleX(1);transform-origin:left}
+#enter{display:flex;align-items:center;gap:18px;padding:6px 6px 6px 30px;border-radius:999px;background:#ffffff0a;border:1px solid #ffffff2e;color:#fff;font-weight:700;letter-spacing:.2em;transition:border-color .3s,background .3s,box-shadow .3s}
+#enter i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#7df0a8;color:#10231a}
+#enter svg{width:18px;height:18px;margin:0;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#enter:hover,#enter:focus-visible{border-color:#7df0a8;background:#7df0a814;box-shadow:0 0 0 6px #7df0a814}
+#enter:hover svg,#enter:focus-visible svg{transform:translateX(3px)}
 #morph{position:fixed;z-index:15;pointer-events:none;visibility:hidden}
 #morph.show{visibility:visible;transition:left .6s,top .6s,width .6s,height .6s,border-radius .6s;transition-timing-function:cubic-bezier(.76,0,.18,1)}
 #morph.fade{opacity:0;transition:opacity .35s}
@@ -148,13 +148,13 @@ td{font-variant-numeric:tabular-nums}
 @keyframes rise{from{transform:translateY(105%)}}
 #intro p{animation:fade .6s .6s backwards}
 #enter{animation:fade .6s .9s backwards}
-#flowart{max-width:640px;margin:0 0 32px;flex:none;animation:fade .8s .75s backwards}
+#flowart{max-width:640px;margin:0 0 28px;flex:none;animation:fade .8s .75s backwards}
 #flowart text{fill:#fff;font-size:15px}
 #flowart rect{fill:none;stroke:inherit}
 @keyframes fade{from{opacity:0;transform:translateY(12px)}}
 @media (max-width:760px){#flowart text{font-size:22px}}
 @media (prefers-reduced-motion:reduce){
-  .screen.gone,#intro,#intro.gone,#enter,#enter::before{transition:none}
+  .screen.gone,#intro,#intro.gone,#enter,#enter svg{transition:none}
   #intro *,#hub *,main.enter *{animation:none!important}
   .menu button,.menu svg{transition:none}
   .pkt{display:none}
@@ -239,7 +239,7 @@ main.enter .goals>:nth-child(5){animation-delay:.36s}
 <div id="intro" class="screen">
   <h1 aria-label="CAM GUARD"><span aria-hidden="true"><i style="--n:0">C</i><i style="--n:1">A</i><i style="--n:2">M</i></span><span aria-hidden="true"><i style="--n:3">G</i><i style="--n:4">U</i><i style="--n:5">A</i><i style="--n:6">R</i><i style="--n:7">D</i></span></h1>
   <p>집 안 카메라가 영상을 어디로 보내는지 감시합니다.</p>
-  <svg id="flowart" viewBox="0 0 640 205" role="img" aria-label="내 휴대폰으로 가는 영상은 통과하고, 낯선 서버로 가는 전송은 게이트웨이에서 차단되는 모습">
+  <svg id="flowart" viewBox="-20 0 640 205" role="img" aria-label="내 휴대폰으로 가는 영상은 통과하고, 낯선 서버로 가는 전송은 게이트웨이에서 차단되는 모습">
     <defs><radialGradient id="halo"><stop offset="0" stop-color="#5ee08f" stop-opacity=".28"/><stop offset="1" stop-color="#5ee08f" stop-opacity="0"/></radialGradient></defs>
     <circle cx="300" cy="95" r="92" fill="url(#halo)"/>
     <g fill="none" stroke-width="1.5">
@@ -287,7 +287,7 @@ main.enter .goals>:nth-child(5){animation-delay:.36s}
       <text x="570" y="199" style="fill:#ff8d80">낯선 서버</text>
     </g>
   </svg>
-  <button id="enter">START</button>
+  <button id="enter">START<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
 </div>
 
 <div id="hub" class="screen">
