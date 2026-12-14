@@ -37,7 +37,7 @@ nav button{border:1px solid #1b2a352e;background:#ffffffc4;border-radius:8px;pad
 nav button:hover{background:#fff}
 #demo{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700;margin-left:auto}
 #demo:hover{background:var(--flow)}
-#hint{color:var(--soft);font-size:13px;pointer-events:none}
+#hint{color:var(--soft);font-size:13px;pointer-events:none;background:#ffffffc4;border-radius:999px;padding:4px 14px}
 
 aside{position:fixed;top:20px;right:20px;bottom:88px;width:340px;background:#fffffff2;border-radius:14px;box-shadow:0 24px 60px #1b2a3533;padding:24px;overflow:auto;transform:translateX(calc(100% + 30px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
 aside.open{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
@@ -68,6 +68,39 @@ body.alarm svg.spark polyline{stroke:var(--alarm)}
   aside{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:56%;padding:20px;transform:translateY(calc(100% + 30px))}
 }
 @media(prefers-reduced-motion:reduce){aside,aside.open{transition:none}}
+
+/* 고급 마감 */
+body{background:radial-gradient(90% 70% at 62% 42%,#fbfcfc,#dbe2e7 55%,#b7c3cc)}
+h1{letter-spacing:.06em}
+#headline{display:flex;align-items:center;gap:14px}
+#headline::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:var(--flow);box-shadow:0 0 0 6px #0b7a8622;animation:beat 2.4s ease-in-out infinite}
+body.alarm #headline::before{background:var(--alarm);box-shadow:0 0 0 6px #c93a1726;animation-duration:.9s}
+@keyframes beat{50%{box-shadow:0 0 0 11px transparent}}
+.tag{background:linear-gradient(180deg,#2c4150f2,#15232df2);border:1px solid #ffffff2b;border-radius:9px;padding:6px 14px;box-shadow:0 10px 24px #10202c45,inset 0 1px #ffffff1f}
+.tag::after{top:calc(100% + 1px);width:1px;height:14px;background:linear-gradient(#15232d,#15232d20)}
+.tag:hover{background:var(--flow)}
+.tag.bad{background:linear-gradient(180deg,#e0522c,#a82c0f)}
+.zone{letter-spacing:.3em;font-size:12px}
+.zone.out{color:#cfdde8}
+.dock{display:flex;flex-wrap:wrap;gap:2px;padding:5px;background:#ffffffa8;border:1px solid #ffffff;border-radius:14px;box-shadow:0 14px 34px #1b2a3524;backdrop-filter:blur(14px)}
+.dock button{border:0;background:transparent;border-radius:10px;padding:8px 14px}
+.dock button:hover{background:var(--ink);color:#fff}
+#demo{border-radius:12px;padding:14px 26px;border:0;background:linear-gradient(180deg,#24404f,#132430);box-shadow:0 14px 30px #13243055,inset 0 1px #ffffff26}
+#demo:hover{background:linear-gradient(180deg,#0f8b98,#0a6670)}
+#meter{position:fixed;right:32px;top:26px;width:250px;padding:16px 18px 10px;border-radius:16px;background:#ffffffa8;border:1px solid #fff;box-shadow:0 18px 44px #1b2a3524;backdrop-filter:blur(16px);transition:opacity .35s,transform .35s}
+#meter span{font-size:13px;color:var(--soft)}
+#meter b{display:block;font-size:30px;font-weight:800;letter-spacing:-.01em;line-height:1.25;font-variant-numeric:tabular-nums}
+#meter svg{height:46px;margin-top:2px}
+body.alarm #meter b{color:var(--alarm)}
+body.focus #meter{opacity:0;transform:translateY(-8px);pointer-events:none}
+aside{background:linear-gradient(180deg,#fffffff5,#f3f6f8f0);border:1px solid #fff;border-radius:20px;box-shadow:0 30px 70px #10202c3d;backdrop-filter:blur(18px)}
+aside h2{font-size:24px;letter-spacing:-.01em;padding-bottom:4px}
+td{font-variant-numeric:tabular-nums}
+.act{border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,#24404f,#132430)}
+@media(max-width:900px){#meter{display:none}}
+#subline{text-shadow:0 0 8px #fff,0 0 4px #fff}
+@media(max-width:720px){.dock{flex-wrap:nowrap;width:100%;justify-content:space-between}.dock button{padding:8px 6px;white-space:nowrap}#demo{width:100%}}
+@media(prefers-reduced-motion:reduce){#headline::before{animation:none}}
 </style>
 </head>
 <body>
@@ -81,12 +114,19 @@ body.alarm svg.spark polyline{stroke:var(--alarm)}
 
 <div id="labels"></div>
 
+<div id="meter" aria-hidden="true">
+  <span>카메라가 보내는 속도</span><b id="meterValue">0.4 Mbps</b>
+  <svg class="spark" viewBox="0 0 590 160" preserveAspectRatio="none"><polyline id="meterLine"/></svg>
+</div>
+
 <nav aria-label="장치와 화면">
-  <button data-open="camera">카메라</button>
-  <button data-open="gateway">게이트웨이</button>
-  <button data-open="phone">휴대폰</button>
-  <button data-open="test">실험 결과</button>
-  <button id="home">전체 보기</button>
+  <div class="dock">
+    <button data-open="camera">카메라</button>
+    <button data-open="gateway">게이트웨이</button>
+    <button data-open="phone">휴대폰</button>
+    <button data-open="test">실험 결과</button>
+      <button id="home">전체 보기</button>
+  </div>
   <span id="hint">끌어서 돌리고, 장치를 눌러 보세요</span>
   <button id="demo">유출 시연</button>
 </nav>
@@ -137,9 +177,9 @@ for (const [id, n] of Object.entries(nodes)) {
   $('labels').append(tag);
   tags[id] = tag;
 }
-const zones = [['집 안', -3.4, 3.9], ['인터넷', 6.2, 3.9]].map(([text, x, z]) => {
+const zones = [['집 안', -.6, 3.9], ['인터넷', 6.2, 3.9]].map(([text, x, z]) => {
   const el = document.createElement('span');
-  el.className = 'zone';
+  el.className = text === '인터넷' ? 'zone out' : 'zone';
   el.textContent = text;
   $('labels').append(el);
   return {el, x, z};
@@ -163,7 +203,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-const unit = () => narrow ? Math.min(W / 8.6, H / 19) : Math.min(W / 16.5, H / 11.5);
+const unit = () => narrow ? Math.min(W / 8.6, H / 19) : Math.min(W / 17.6, H / 12.6);
 function project(x, y, z) {
   const dx = x - view.tx, dz = z - view.tz;
   const c = Math.cos(view.yaw), s = Math.sin(view.yaw);
@@ -173,7 +213,7 @@ function project(x, y, z) {
   const k = 40 / (40 - depth), u = unit() * view.zoom;
   // 정보 창이 열리면 가려지지 않는 쪽으로 가운데를 옮긴다
   const cx = W / 2 - (selected && !narrow ? 180 : 0);
-  const cy = H * (narrow ? (selected ? .28 : .55) : .58);
+  const cy = H * (narrow ? (selected ? .28 : .55) : .535);
   return {x: cx + rx * u * k, y: cy - up * u * k, depth};
 }
 
@@ -197,12 +237,20 @@ function box(x, y, z, w, h, d, hue, sat, light) {
     [1, 0,  [[x2,y,z2],[x2,y,z1],[x2,y2,z1],[x2,y2,z2]], -18],
     [-1, 0, [[x1,y,z1],[x1,y,z2],[x1,y2,z2],[x1,y2,z1]], -18]
   ];
+  const paint = (points, l) => {
+    const top = Math.min(...points.map(p => p.y)), bottom = Math.max(...points.map(p => p.y));
+    const g = ctx.createLinearGradient(0, top, 0, bottom + 1);
+    g.addColorStop(0, `hsl(${hue} ${sat}% ${Math.min(l + 7, 98)}%)`);
+    g.addColorStop(1, `hsl(${hue} ${sat}% ${Math.max(l - 6, 4)}%)`);
+    poly(points, g, g);
+  };
   for (const [nx, nz, pts, shade] of faces) {
     if (nx * s + nz * c <= 0) continue;
-    const color = `hsl(${hue} ${sat}% ${light + shade}%)`;
-    poly(pts.map(p => project(...p)), color, color);
+    paint(pts.map(p => project(...p)), light + shade);
   }
-  poly([[x1,y2,z1],[x2,y2,z1],[x2,y2,z2],[x1,y2,z2]].map(p => project(...p)), `hsl(${hue} ${sat}% ${light}%)`, '#1b2a3522');
+  const lid = [[x1,y2,z1],[x2,y2,z1],[x2,y2,z2],[x1,y2,z2]].map(p => project(...p));
+  paint(lid, light);
+  poly(lid, null, '#ffffff55');
 }
 function disc(x, y, z, r, fill, stroke, width = 2) {
   const pts = [];
@@ -221,29 +269,144 @@ function line3(a, b, color, width, dash = []) {
   ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.restore();
 }
 
-/* ---------- 연결선과 흐르는 데이터 ---------- */
-const route = (...ids) => ids.map(id => [nodes[id].x, nodes[id].z]);
-const videoPath = route('camera', 'gateway', 'router', 'phone');
-const evilPath = route('camera', 'gateway', 'router', 'server');
-const stopPath = route('camera', 'gateway');
+/* ---------- 연결선과 흐르는 빛 ---------- */
+const port = {camera:1.75, gateway:.55, router:.6, phone:1.15, server:1.5};
+const hop = (a, b, lift) => f => [
+  nodes[a].x + (nodes[b].x - nodes[a].x) * f,
+  port[a] + (port[b] - port[a]) * f + Math.sin(Math.PI * f) * lift,
+  nodes[a].z + (nodes[b].z - nodes[a].z) * f
+];
+const cg = hop('camera', 'gateway', 1.1), gr = hop('gateway', 'router', .9);
+const rp = hop('router', 'phone', 1.0), rs = hop('router', 'server', 1.9);
+const videoPath = [cg, gr, rp], evilPath = [cg, gr, rs], stopPath = [cg];
 function along(path, t) {
-  const lengths = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1]));
-  let left = t * lengths.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i]) {
-      const f = left / lengths[i];
-      return [path[i][0] + (path[i+1][0] - path[i][0]) * f, path[i][1] + (path[i+1][1] - path[i][1]) * f];
-    }
-    left -= lengths[i];
-  }
-  return path[path.length - 1];
+  const s = Math.min(Math.max(t, 0), .9999) * path.length;
+  return path[Math.floor(s)](s % 1);
 }
-function packets(path, color, count, speed, time, size) {
+function cable(seg, color, width, dash = []) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  const trace = (flat, stroke, w, d) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 28; i++) {
+      const [x, y, z] = seg(i / 28), p = project(x, flat ? .02 : y, z);
+      i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
+    }
+    ctx.setLineDash(d); ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke();
+  };
+  trace(true, '#10202c16', width + 2, []);
+  trace(false, color, width, dash);
+  ctx.restore();
+}
+function comets(path, rgb, count, speed, time, size) {
+  ctx.save();
+  ctx.lineCap = 'round';
   for (let i = 0; i < count; i++) {
-    const t = (time * speed + i / count) % 1;
-    const [x, z] = along(path, t);
-    box(x, .1, z, size, size, size, ...color);
+    const t = (time * speed + i / count) % 1, tail = .075;
+    for (let k = 0; k < 12; k++) {
+      const a = t - tail * (12 - k) / 12, b = t - tail * (11 - k) / 12;
+      if (a < 0) continue;
+      const p = project(...along(path, a)), q = project(...along(path, b));
+      ctx.strokeStyle = `rgba(${rgb},${k / 13})`; ctx.lineWidth = size * (k + 3) / 14;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    }
+    const head = project(...along(path, t));
+    ctx.shadowColor = `rgb(${rgb})`; ctx.shadowBlur = 16; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(head.x, head.y, size * .55, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
   }
+  ctx.restore();
+}
+
+/* ---------- 바닥, 그림자, 가구 ---------- */
+function shadow(x, z, w, d, strength = .3) {
+  ctx.save();
+  ctx.shadowColor = `rgba(20,32,44,${strength})`; ctx.shadowBlur = 22;
+  ctx.shadowOffsetX = 9; ctx.shadowOffsetY = 9;
+  poly(rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2), `rgba(20,32,44,${strength * .45})`);
+  ctx.restore();
+}
+function ground(time) {
+  // 받침대: 두께가 있는 짙은 판
+  ctx.save(); ctx.shadowColor = '#10202c66'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 42;
+  poly(rect(-7.45, -4.85, 8.25, 4.85, -.7), '#1b2a35');
+  ctx.restore();
+  box(.4, -.7, 0, 15.7, .66, 9.7, 207, 30, 19);
+  poly(rect(-7.2, -4.6, 3.8, 4.6), '#e3ddd3');
+  for (let z = -4.6, i = 0; z < 4.55; z += .46, i++) { // 마루
+    poly(rect(-7.2, z, 3.8, Math.min(z + .46, 4.6)), i % 2 ? '#ffffff2e' : '#8a735214');
+    line3([-7.2, 0, z], [3.8, 0, z], '#6b553a1f', 1);
+    for (let x = -7.2 + (i * 1.7) % 3.3 + 1; x < 3.8; x += 3.3) line3([x, 0, z], [x, 0, z + .46], '#6b553a26', 1);
+  }
+  poly(rect(3.8, -4.6, 8, 4.6), '#2b4153');
+  for (let x = 4.4; x < 8; x += .6) line3([x, 0, -4.6], [x, 0, 4.6], '#9fc4e014', 1);
+  for (let z = -4.2; z < 4.6; z += .6) line3([3.8, 0, z], [8, 0, z], '#9fc4e014', 1);
+  const wave = calm.matches ? .4 : (time * .25) % 1;
+  for (let i = 0; i < 3; i++) {
+    const r = (wave + i / 3) % 1;
+    disc(nodes.server.x, .01, nodes.server.z, .5 + r * 1.3, null, `rgba(159,196,224,${.3 * (1 - r)})`, 1);
+  }
+  poly(rect(-6.2, 1.5, -2.2, 4.0, .01), '#38566b');       // 깔개
+  poly(rect(-6.0, 1.7, -2.4, 3.8, .012), null, '#e3ddd36b');
+  // 카메라가 보는 범위
+  const c = nodes.camera, sweep = calm.matches ? 0 : Math.sin(time * .6) * .09;
+  const fan = [project(c.x + .8, .03, c.z)];
+  for (let a = -.42; a <= .43; a += .07) fan.push(project(c.x + .8 + Math.cos(a + sweep) * 3, .03, c.z + Math.sin(a + sweep) * 3));
+  const tip = fan[0], far = fan[Math.floor(fan.length / 2)];
+  const light = ctx.createLinearGradient(tip.x, tip.y, far.x, far.y);
+  light.addColorStop(0, '#0b7a8640'); light.addColorStop(1, '#0b7a8600');
+  poly(fan, light);
+}
+const furniture = [ // x, z, 그리는 일
+  [-4.2, 4.05, () => { box(-4.2, .12, 4.05, 3, .85, .3, 204, 26, 36); }],
+  [-4.2, 3.5, () => {
+    box(-4.2, .08, 3.55, 3, .34, .9, 204, 26, 40);
+    for (const x of [-4.93, -3.47]) box(x, .42, 3.5, 1.42, .14, .74, 204, 22, 52);
+    for (const x of [-5.82, -2.58]) box(x, .08, 3.55, .26, .6, .9, 204, 26, 36);
+  }],
+  [-4.2, 2.2, () => { box(-4.2, 0, 2.2, .14, .3, .14, 30, 30, 28); box(-4.2, .3, 2.2, 1.5, .09, .75, 30, 34, 42); box(-4.55, .39, 2.15, .4, .05, .3, 0, 0, 94); }],
+  [-6.3, -3.7, () => {
+    box(-6.3, 0, -3.7, .55, .5, .55, 207, 20, 30);
+    box(-6.3, .5, -3.7, .8, .35, .5, 150, 28, 36); box(-6.4, .8, -3.65, .45, .45, .45, 150, 30, 42); box(-6.15, .7, -3.85, .4, .35, .4, 150, 26, 32);
+  }],
+  [-5.1, -3.9, () => {
+    for (const dx of [-.95, .95]) box(-5.1 + dx + .4, 0, -3.9, .1, .62, .7, 30, 24, 34);
+    box(-4.7, .62, -3.9, 2.1, .1, .85, 30, 34, 46); box(-4.7, .72, -4.1, .8, .5, .08, 207, 25, 24);
+  }],
+  [2.3, 3.2, () => {
+    box(2.3, 0, 3.2, .2, .55, .2, 30, 24, 30); box(2.3, .55, 3.2, 1.7, .1, 1.1, 30, 34, 46);
+    for (const x of [1.15, 3.45]) { box(x, 0, 3.2, .45, .35, .45, 204, 26, 40); box(x + (x < 2 ? -.18 : .18), .35, 3.2, .1, .5, .45, 204, 26, 36); }
+  }],
+  ...[[5.2, -3.3], [6.9, -2.2], [7.1, 3.7]].map(([x, z]) => [x, z, () => {
+    box(x, 0, z, .6, .9, .6, 207, 26, 40);
+    for (let i = 0; i < 3; i++) box(x - .15, .2 + i * .22, z + .31, .12, .06, .02, 190, 70, 70);
+  }])
+];
+
+/* ---------- 차단 방패 ---------- */
+let dome = 0;
+function shield(time) {
+  if (dome < .02) return;
+  const g = nodes.gateway, R = 1.75 * dome;
+  const at = (lat, lon) => project(g.x + Math.cos(lat) * Math.cos(lon) * R, Math.sin(lat) * R, g.z + Math.cos(lat) * Math.sin(lon) * R);
+  const center = project(g.x, R * .35, g.z), edge = at(0, -view.yaw);
+  const radius = Math.max(Math.hypot(edge.x - center.x, edge.y - center.y), unit() * view.zoom * R);
+  const glow = ctx.createRadialGradient(center.x, center.y, radius * .2, center.x, center.y, radius);
+  glow.addColorStop(0, '#ff6b3d00'); glow.addColorStop(1, '#e0522c2e');
+  ctx.save();
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(center.x, center.y, radius, 0, Math.PI * 2); ctx.fill();
+  const curve = (points, alpha, width) => {
+    ctx.beginPath();
+    points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.strokeStyle = `rgba(201,58,23,${alpha * dome})`; ctx.lineWidth = width; ctx.stroke();
+  };
+  const spin = calm.matches ? 0 : time * .35;
+  for (let i = 0; i < 9; i++) curve(Array.from({length:13}, (_, k) => at(k / 12 * Math.PI / 2, spin + i / 9 * Math.PI * 2)), .28, 1);
+  for (const lat of [0, .42, .84, 1.2]) curve(Array.from({length:41}, (_, k) => at(lat, k / 40 * Math.PI * 2)), lat ? .3 : .9, lat ? 1 : 2.5);
+  const scan = calm.matches ? .5 : (time * .6) % 1;
+  curve(Array.from({length:41}, (_, k) => at(scan * 1.5, k / 40 * Math.PI * 2)), .8 * (1 - scan), 2);
+  ctx.restore();
 }
 
 /* ---------- 장치 모양 ---------- */
@@ -252,7 +415,9 @@ const draw = {
     box(n.x, 0, n.z, .9, .18 * g, .9, 205, 20, 62);
     box(n.x, .18 * g, n.z, .18, 1.0 * g, .18, 205, 18, 58);
     box(n.x + .1, 1.15 * g, n.z, 1.1, .7 * g, .75, 205, 16, 90);
-    box(n.x + .72, 1.3 * g, n.z, .2, .4 * g, .4, 205, 30, 24);
+    box(n.x + .7, 1.24 * g, n.z, .16, .52 * g, .52, 205, 30, 22);
+    box(n.x + .83, 1.34 * g, n.z, .12, .32 * g, .32, 194, 80, 46);
+    box(n.x - .2, 1.86 * g, n.z, .1, .07, .1, 140, 70, 52);
   },
   gateway(n, g, time) {
     box(n.x, 0, n.z, 1.7, .3 * g, 1.2, 187, 72, 34);
@@ -282,7 +447,7 @@ const born = performance.now();
 let serverTarget = 0;
 function frame(now) {
   const time = calm.matches ? 0 : now / 1000;
-  const ease = calm.matches ? 1 : .09;
+  const ease = calm.matches ? 1 : now - born < 2200 ? .042 : .09;
   for (const key in view) view[key] += (goal[key] - view[key]) * ease;
   serverShown += (serverTarget - serverShown) * (calm.matches ? 1 : .07);
   const grow = i => {
@@ -292,66 +457,62 @@ function frame(now) {
   };
   ctx.clearRect(0, 0, W, H);
 
-  // 모형 판: 집 안과 인터넷
-  ctx.save(); ctx.shadowColor = '#1b2a3544'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 26;
-  poly(rect(-7.2, -4.6, 8, 4.6), '#aeb9c1');
-  ctx.restore();
-  poly(rect(-7.2, -4.6, 3.8, 4.6), '#f6f7f5');
-  poly(rect(3.8, -4.6, 8, 4.6), '#c9d3da');
-  for (let x = -6; x <= 7; x++) line3([x, 0, -4.6], [x, 0, 4.6], '#1b2a350c', 1);
-  for (let z = -4; z <= 4; z++) line3([-7.2, 0, z], [8, 0, z], '#1b2a350c', 1);
-  disc(nodes.camera.x, .01, nodes.camera.z, 1.5, '#0b7a8612');
+  dome += ((state === 'blocked' ? 1 : 0) - dome) * (calm.matches ? 1 : .08);
+  ground(time);
 
-  // 연결선
-  const cable = (path, color, width, dash) => path.slice(1).forEach((p, i) =>
-    line3([path[i][0], .02, path[i][1]], [p[0], .02, p[1]], color, width, dash));
-  cable(videoPath, '#0b7a86aa', 4);
-  if (serverTarget) {
-    const tail = route('router', 'server');
-    if (state === 'blocked') {
-      cable(tail, '#c93a1788', 3, [6, 8]);
-      const [x, z] = along(tail, .5);
-      line3([x - .3, .05, z - .3], [x + .3, .05, z + .3], '#c93a17', 5);
-      line3([x - .3, .05, z + .3], [x + .3, .05, z - .3], '#c93a17', 5);
-    } else {
-      cable(tail, state === 'allowed' ? '#b5751a' : '#c93a17', 4);
-      if (state === 'leaking') cable(stopPath, '#c93a1766', 8);
-    }
-  }
-  if (state === 'blocked') { // 게이트웨이 둘레의 차단 고리
-    const pulse = calm.matches ? .5 : (now / 1100) % 1;
-    disc(nodes.gateway.x, .03, nodes.gateway.z, 1.35, '#c93a1714', '#c93a17', 3);
-    disc(nodes.gateway.x, .03, nodes.gateway.z, 1.35 + pulse * .9, null, `rgba(201,58,23,${1 - pulse})`, 2);
-  }
+  // 그림자
+  for (const [x, z, w, d] of [[-4.2, 3.65, 3.1, 1.1], [-4.2, 2.2, 1.4, .7], [-6.3, -3.7, .6, .6], [-4.7, -3.9, 2, .8], [2.3, 3.2, 1.7, 1.1]]) shadow(x, z, w, d, .22);
+  Object.entries(nodes).forEach(([id, n], i) => {
+    if ((id === 'server' ? serverShown : grow(i + 1)) > .05) shadow(n.x, n.z, 1.3, .9, .34);
+  });
 
-  // 벽, 장치, 데이터를 먼 것부터
+  // 벽, 가구, 장치를 먼 것부터
   const items = [];
   const add = (x, z, fn) => items.push({depth: project(x, .4, z).depth, fn});
-  const wall = (x, z, w, d) => add(x, z, () => box(x, 0, z, w, .45 * grow(0), d, 205, 14, 90));
-  for (let x = -6.2; x < 3.8; x += 2) { wall(x, -4.55, 2, .14); }
-  for (let z = -3.6; z < 4.6; z += 1.84) { wall(-7.13, z, .14, 1.84); }
+  const wall = (x, z, w, d) => add(x, z, () => {
+    const hi = .62 * grow(0);
+    box(x, 0, z, w, hi, d, 207, 14, 90);
+    box(x, hi, z, w, .06, d, 207, 22, 28);
+  });
+  for (let x = -6.2; x < 3.8; x += 2) wall(x, -4.55, 2, .14);
+  for (let z = -3.6; z < 4.6; z += 1.84) wall(-7.13, z, .14, 1.84);
   wall(3.8, -3.3, .14, 2.6); wall(3.8, 3.4, .14, 2.4);
-  wall(-2.9, -3.2, .14, 2.7);
-
+  furniture.forEach(([x, z, paint]) => add(x, z, paint));
   Object.entries(nodes).forEach(([id, n], i) => {
     const g = id === 'server' ? serverShown : grow(i + 1);
     if (g > .02) add(n.x, n.z, () => draw[id](n, g, time));
   });
-
-  if (!calm.matches && now - born > 1400) {
-    const video = [187, 80, 42], evil = [12, 80, 50];
-    const flow = (path, color, count, speed, size) => {
-      for (let i = 0; i < count; i++) {
-        const [x, z] = along(path, (time * speed + i / count) % 1);
-        add(x, z + .01, () => box(x, .1, z, size, size, size, ...color));
-      }
-    };
-    flow(videoPath, video, 6, .16, .2);
-    if (state === 'leaking') flow(evilPath, evil, 14, .28, .26);
-    if (state === 'allowed') flow(evilPath, [34, 80, 46], 10, .24, .24);
-    if (state === 'blocked') flow(stopPath, evil, 5, .5, .24);
-  }
   items.sort((a, b) => a.depth - b.depth).forEach(item => item.fn());
+
+  // 연결선과 빛
+  const wired = calm.matches || now - born > 1500;
+  if (wired) {
+    for (const seg of videoPath) cable(seg, '#0b7a8673', 2.5);
+    if (serverTarget && serverShown > .5) {
+      if (state === 'blocked') {
+        cable(rs, '#c93a1799', 2, [5, 9]);
+        const [x, y, z] = rs(.5), p = project(x, y, z);
+        ctx.save(); ctx.translate(p.x, p.y);
+        ctx.shadowColor = '#c93a1788'; ctx.shadowBlur = 16; ctx.fillStyle = '#c93a17';
+        ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-4.5, -4.5); ctx.lineTo(4.5, 4.5); ctx.moveTo(4.5, -4.5); ctx.lineTo(-4.5, 4.5); ctx.stroke();
+        ctx.restore();
+      } else cable(rs, state === 'allowed' ? '#c07a12' : '#c93a17', 2.5);
+    }
+  }
+  shield(time);
+  if (wired && !calm.matches) {
+    comets(videoPath, '14,150,166', 5, .17, time, 5);
+    if (state === 'leaking') comets(evilPath, '236,78,32', 11, .27, time, 7);
+    if (state === 'allowed') comets(evilPath, '224,146,20', 8, .23, time, 6);
+    if (state === 'blocked') {
+      comets(stopPath, '236,78,32', 3, .5, time, 6);
+      const hit = (time * 1.5) % 1, p = project(...cg(.96));
+      ctx.strokeStyle = `rgba(224,82,44,${1 - hit})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4 + hit * 22, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
 
   // 이름표 위치
   for (const [id, n] of Object.entries(nodes)) {
@@ -402,8 +563,11 @@ const render = () => {
   drawSpark();
 };
 function drawSpark() {
+  const points = samples.map((v, i) => `${i * 10},${155 - v * 40}`).join(' ');
+  $('meterLine').setAttribute('points', points);
+  $('meterValue').textContent = samples[59].toFixed(1) + ' Mbps';
   if (!$('line')) return;
-  $('line').setAttribute('points', samples.map((v, i) => `${i * 10},${155 - v * 40}`).join(' '));
+  $('line').setAttribute('points', points);
   $('speed').textContent = samples[59].toFixed(1) + ' Mbps';
 }
 function open(id) {
@@ -511,6 +675,7 @@ setInterval(() => {
 
 resize();
 Object.assign(goal, overview()); Object.assign(view, goal);
+if (!calm.matches) { view.yaw -= .85; view.pitch += .28; view.zoom = .66; }
 setState('normal');
 requestAnimationFrame(frame);
 </script>
