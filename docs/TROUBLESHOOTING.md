@@ -32,6 +32,7 @@
 ## 4. Claude Code에 Codex 플러그인이 설치되어 있지 않음
 - **날짜**: 2026-12-18
 - **문제**: Codex 플러그인을 설치했다고 생각했지만 Claude 쪽 설정, 계정 플러그인 목록, Codex 쪽 플러그인 어디에도 두 AI를 잇는 플러그인이 없음.
+- **확인 내용**: Claude 플러그인 카탈로그에서 "codex"로 찾으면 디자인 도구 Codesign만 나옴(OpenAI Codex 아님). Codex 설정(`~/.codex/config.toml`)에는 browser, documents 같은 OpenAI 기본 플러그인만 켜져 있음.
 - **원인**: (추정) 설치 과정이 중간에 끝났거나, 다른 PC나 다른 계정에 설치됨.
 - **해결 방법**: 공식 플러그인 `codex@openai-codex`(openai/codex-plugin-cc) v1.0.6을 설치함. `/codex:setup` 점검 결과 `"ready": true`. (해결)
 
@@ -56,6 +57,12 @@
 - **문제**: `/codex:setup` 실행 중 Node DEP0190 경고가 출력됨.
 - **원인**: 플러그인 내부 코드가 Node 최신 버전에서 바뀔 예정인 방식을 씀.
 - **해결 방법**: 동작에는 문제없어서 그대로 둠. 플러그인 업데이트 시 사라질 것으로 보임 (추정).
+
+## 8. OneDrive 폴더 삭제 시 권한 오류
+- **날짜**: 2026-12-18
+- **문제**: OneDrive 바탕 화면의 빈 `docs` 폴더를 `Remove-Item`으로 지우려 하자 "You do not have sufficient access rights" 오류.
+- **원인**: OneDrive가 동기화 중인 폴더라 일반 삭제 명령이 막힘.
+- **해결 방법**: Windows 휴지통으로 보내는 방식으로 지움 (휴지통에서 복원 가능). 이런 문제 때문에 저장소는 OneDrive 밖(`%USERPROFILE%\CAMGUARD`)에 두기로 함. (해결)
 
 ## 참고: Claude Code 대화에서 `/codex:` 명령이 안 보일 때
 - 원인: 플러그인은 대화가 시작될 때 읽어 들임. 설치 전에 열려 있던 대화에서는 안 보일 수 있음.
