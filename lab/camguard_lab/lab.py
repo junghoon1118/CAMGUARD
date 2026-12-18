@@ -1,5 +1,6 @@
 """게이트웨이의 실험실 본체: 패킷 → 탐지 → (자동 차단) → 대시보드 이벤트."""
 import json
+import os
 import queue
 import random
 import threading
@@ -10,6 +11,14 @@ from .attacks import ATTACKS
 from .detect import Detector, load_model
 from .firewall import Firewall
 from .packets import Packet
+
+LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
+
+
+def stamp(t=None):
+    """사람이 읽는 시각 (밀리초까지): 15:02:24.880"""
+    t = time.time() if t is None else t
+    return time.strftime("%H:%M:%S", time.localtime(t)) + f".{int(t % 1 * 1000):03d}"
 
 
 class Lab:
@@ -26,6 +35,9 @@ class Lab:
         self.packet_count = 0
         self.stop_event = threading.Event()
         self.last_packet_sent = 0.0
+        self.run = {}             # 이번 실험의 시작·감지·차단 시각 (초)
+        self.log_lock = threading.Lock()
+        os.makedirs(LOG_DIR, exist_ok=True)
 
     # ---------- 대시보드로 보내기 (Server-Sent Events) ----------
     def subscribe(self):
@@ -40,13 +52,40 @@ class Lab:
                 self.listeners.remove(q)
 
     def publish(self, kind, data):
-        msg = json.dumps({"type": kind, "t": time.time(), **data}, ensure_ascii=False)
+        now = time.time()
+        event = {"type": kind, "t": now, "time": stamp(now), **data}
+        msg = json.dumps(event, ensure_ascii=False)
+        # 기록 파일: 평소 영상 패킷과 점수는 너무 많아서 빼고, 나머지는 모두 남긴다
+        if kind not in ("score",) and not (kind == "packet" and data.get("normal")):
+            self.write_log(msg)
         with self.lock:
             for q in list(self.listeners):
                 try:
                     q.put_nowait(msg)
                 except queue.Full:
                     pass
+
+    def write_log(self, line):
+        path = os.path.join(LOG_DIR, time.strftime("%Y-%m-%d") + ".jsonl")
+        with self.log_lock, open(path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+    def read_log(self, limit=300):
+        path = os.path.join(LOG_DIR, time.strftime("%Y-%m-%d") + ".jsonl")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()[-limit:]
+        return [json.loads(x) for x in lines if x.strip()]
+
+    def measure(self):
+        """시작 → 감지, 감지 → 차단에 걸린 시간 (초)."""
+        r = self.run
+        out = {k: (stamp(r[k]) if r.get(k) else None) for k in ("start", "detect", "block")}
+        out["to_detect"] = round(r["detect"] - r["start"], 2) if r.get("detect") and r.get("start") else None
+        out["to_block"] = round(r["block"] - r["detect"], 3) if r.get("block") and r.get("detect") else None
+        out["attack"] = r.get("label")
+        return out
 
     def status(self):
         top = self.detector.top()
@@ -60,6 +99,8 @@ class Lab:
             "threshold": self.detector.threshold,
             "packets": self.packet_count,
             "timeline": self.events,
+            "measure": self.measure(),
+            "rules": [cmd for ip in sorted(self.firewall.blocked) for cmd in self.firewall.rules(ip)],
         }
 
     # ---------- 패킷 처리 ----------
@@ -78,14 +119,18 @@ class Lab:
             self.publish("packet", {**pkt.to_dict(), "normal": normal})
 
     def on_alert(self, alert):
+        self.run.setdefault("detect", time.time())
         self.mark("이상 감지", alert["why"])
         self.publish("alert", alert)
+        self.publish("measure", self.measure())
         if self.autoblock and self.firewall.block(alert["ip"]):
+            self.run.setdefault("block", time.time())
             self.mark("차단 규칙 적용", alert["ip"])
-            self.publish("block", {"ip": alert["ip"], "kind": alert["kind"]})
+            self.publish("block", {"ip": alert["ip"], "kind": alert["kind"], "rules": self.firewall.rules(alert["ip"])})
+            self.publish("measure", self.measure())
 
     def mark(self, step, detail=""):
-        self.events.append([step, time.strftime("%H:%M:%S"), detail])
+        self.events.append([step, stamp(), detail])
 
     # ---------- 버튼 ----------
     def start_attack(self, name):
@@ -95,6 +140,7 @@ class Lab:
         attack.check()                        # 안전 확인에 실패하면 여기서 멈춘다
         self.reset()                          # 시연마다 깨끗한 상태에서 시작 (차단 목록도 비움)
         self.attack = attack
+        self.run = {"start": time.time(), "label": attack.label}
         self.mark("공격 재생 시작", attack.label)
         self.publish("attack", {"state": "start", "name": name, "label": attack.label, "scenario": attack.scenario})
         if self.mock:
@@ -144,6 +190,7 @@ class Lab:
         self.firewall.clear()
         self.detector.reset()
         self.events = []
+        self.run = {}
         self.publish("reset", {})
 
     # ---------- 배경 ----------

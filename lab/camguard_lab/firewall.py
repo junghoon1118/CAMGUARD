@@ -35,6 +35,10 @@ class Firewall:
             if self._run("-C", hook, "-j", CHAIN, check=False) != 0:
                 self._run("-I", hook, "1", "-j", CHAIN)
 
+    def rules(self, ip):
+        """화면에 보여 줄 실제 차단 명령."""
+        return [f"iptables -A {CHAIN} -s {ip} -j DROP", f"iptables -A {CHAIN} -d {ip} -j DROP"]
+
     def is_blocked(self, ip):
         return ip in self.blocked
 

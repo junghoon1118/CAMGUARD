@@ -38,6 +38,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/status":
             return self._json(self.lab.status())
+        if self.path == "/api/log":
+            return self._json(self.lab.read_log())
         if self.path == "/api/stream":
             return self._stream()
         return super().do_GET()
@@ -94,7 +96,9 @@ def main():
     lab.run_background()
     Handler.lab = lab
     server = ThreadingHTTPServer((args.host, args.port), partial(Handler, directory=SITE))
-    print(f"{'모의' if args.mock else '실제'} 모드로 실행: http://localhost:{args.port}/sample2.html")
+    print(f"{'모의' if args.mock else '실제'} 모드로 실행")
+    print(f"  실시간 화면: http://localhost:{args.port}/live.html")
+    print(f"  3D 대시보드: http://localhost:{args.port}/sample2.html")
     server.serve_forever()
 
 

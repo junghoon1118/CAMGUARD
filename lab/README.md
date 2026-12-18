@@ -22,14 +22,18 @@
 cd lab
 python -m camguard_lab.server --mock
 ```
-브라우저에서 `http://localhost:8000/sample2.html` → 실험실 → 공격 버튼. 방화벽 명령은 실행하지 않고 기록만 한다.
+- 실시간 탐지 화면(녹화용): `http://localhost:8000/live.html`
+  공격 시작·이상 감지·차단 시각(밀리초), 감지까지/차단까지 걸린 시간, 실시간 기록, 패킷 표, 점수 그래프, 적용한 iptables 규칙.
+- 3D 대시보드: `http://localhost:8000/sample2.html`
+
+모의 모드에서는 방화벽 명령을 실행하지 않고 기록만 한다. 모든 사건은 `lab/logs/날짜.jsonl`에 남고, 화면의 "기록 내려받기"로도 받을 수 있다.
 
 ## 실기기 (하드웨어 시험 전)
 1. `config.example.json`을 `config.json`으로 복사하고 주소를 실제 값으로 바꾼다.
 2. 라즈베리파이: `pip install scapy` 후 `sudo python3 -m camguard_lab.server --config config.json`
 3. 바깥쪽 노트북(공격자 역할): `python -m camguard_lab.agent --config config.json --sink`
 4. 실험망 안 장치(가짜 카메라 역할, 데이터 빼가기용): `python -m camguard_lab.agent --config config.json`
-5. 대시보드는 `http://192.168.50.1:8000/sample2.html`로 연다 (GitHub Pages(https)에서는 브라우저가 집 안 http 연결을 막는다).
+5. 화면은 `http://192.168.50.1:8000/live.html`(실시간 탐지) 또는 `/sample2.html`로 연다 (GitHub Pages(https)에서는 브라우저가 집 안 http 연결을 막는다).
 
 확인할 것: 바깥 노트북 → 카메라 경로가 라즈베리파이를 지나가는지(라우팅), 카메라 웹 로그인 방식(401 응답 여부), 캡처 인터페이스 이름, iptables 체인 동작.
 
