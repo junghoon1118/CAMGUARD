@@ -15,13 +15,19 @@
 - **날짜**: 2026-12-18
 - **문제**: `claude plugin list`를 실행하면 "명령어를 찾을 수 없음" 오류가 남.
 - **원인**: Claude가 데스크톱 앱으로만 설치되어 있어서 Claude Code CLI가 PATH에 없음.
-- **해결 방법**: 점검은 설정 파일(`~/.claude/settings.json`, `~/.claude/plugins`)을 직접 읽어서 함. 플러그인 설치는 데스크톱 앱 안에 있는 claude.exe(2.1.347)를 직접 실행해서 함. (해결)
+- **해결 방법**: 점검은 설정 파일(`~/.claude/settings.json`, `~/.claude/plugins`)을 직접 읽어서 함. 플러그인 설치는 데스크톱 앱 안에 있는 claude.exe를 직접 실행해서 함.
+  위치: `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude-code\<버전>\...\claude.exe` (앱 업데이트 시 버전 폴더가 바뀜)
+  평소에는 Claude Code 입력창의 `/plugin` 명령을 쓰면 되므로 CLI가 꼭 필요하지 않음. (해결)
 
 ## 3. 정훈님 PC에서 `codex` 명령어가 실행되지 않음
 - **날짜**: 2026-12-18
 - **문제**: 터미널에서 `codex`를 입력하면 실행되지 않음. Node/npm도 없음.
 - **원인**: Codex가 Microsoft Store 앱으로 설치되어 `C:\Program Files\WindowsApps\OpenAI.Codex_...\app\resources\codex.exe` 안에만 있고 PATH에 등록되지 않음.
-- **해결 방법**: 앱 안의 codex.exe를 직접 실행해서 확인함 (버전 0.178.0-alpha.5, ChatGPT 계정으로 로그인됨). 이후 Node.js를 설치하고 `npm install -g @openai/codex`로 Codex CLI 0.179.0을 설치해서 터미널에서 `codex`가 실행됨. (해결)
+- **해결 방법**: 앱 안의 codex.exe를 직접 실행해서 확인함
+  ```powershell
+  & "C:\Program Files\WindowsApps\OpenAI.Codex_<버전>_x64__2p2nqsd0c76g0\app\resources\codex.exe" login status
+  ```
+  (앱이 업데이트되면 `<버전>` 폴더 이름이 바뀜.) (버전 0.178.0-alpha.5, ChatGPT 계정으로 로그인됨). 이후 Node.js를 설치하고 `npm install -g @openai/codex`로 Codex CLI 0.179.0을 설치해서 터미널에서 `codex`가 실행됨. (해결)
 
 ## 4. Claude Code에 Codex 플러그인이 설치되어 있지 않음
 - **날짜**: 2026-12-18
@@ -33,13 +39,17 @@
 - **날짜**: 2026-12-18
 - **문제**: `claude plugin marketplace add openai/codex-plugin-cc` 실행 시 git을 찾을 수 없다는 오류.
 - **원인**: 플러그인을 GitHub에서 git clone으로 받아오는데 PC에 Git이 설치되어 있지 않음.
-- **해결 방법**: `winget install Git.Git`로 Git 2.56.1을 설치하고 다시 실행해서 성공. (해결)
+- **실제 오류 메시지**: `Failed to clone marketplace repository: Command 'git' not found`
+- **해결 방법**: `winget install --id Git.Git -e`로 Git 2.56.1을 설치하고 다시 실행해서 성공. (해결)
 
 ## 6. 설치 직후 `node`, `codex` 명령을 인식하지 못함
 - **날짜**: 2026-12-18
 - **문제**: Node.js, Codex CLI 설치가 끝났는데 명령어가 실행되지 않음.
 - **원인**: 이미 열려 있던 터미널은 설치 전의 PATH를 그대로 씀.
-- **해결 방법**: 새 터미널을 열거나 PATH를 다시 불러오면 됨. (해결)
+- **해결 방법**: 새 터미널을 열거나, 현재 창에서 PATH를 다시 불러오면 됨. (해결)
+  ```powershell
+  $env:PATH = [Environment]::GetEnvironmentVariable('PATH','Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH','User')
+  ```
 
 ## 7. 플러그인 점검 중 Node DEP0190 경고
 - **날짜**: 2026-12-18
@@ -48,4 +58,14 @@
 - **해결 방법**: 동작에는 문제없어서 그대로 둠. 플러그인 업데이트 시 사라질 것으로 보임 (추정).
 
 ## 참고: Claude Code 대화에서 `/codex:` 명령이 안 보일 때
-- 플러그인 설치 전에 열려 있던 대화에서는 안 보일 수 있음. 새 대화를 열거나 `/reload-plugins`를 입력.
+- 원인: 플러그인은 대화가 시작될 때 읽어 들임. 설치 전에 열려 있던 대화에서는 안 보일 수 있음.
+- 해결: 새 대화를 열거나 `/reload-plugins`를 입력.
+
+## 참고: Codex 플러그인 명령 (Claude Code 입력창)
+- `/codex:review`: 현재 변경 사항 코드 리뷰
+- `/codex:adversarial-review`: 더 깐깐한(반박형) 리뷰
+- `/codex:rescue`: 막힌 문제를 Codex에 넘김
+- `/codex:status`, `/codex:result`, `/codex:cancel`: 작업 상태, 결과, 취소
+- `/codex:setup`: 연결 상태 점검
+
+> 이 문서는 2026-12-18에 정훈님 PC의 `docs/ISSUES.md`(ISSUE-001~007) 내용을 합친 것입니다. 오류 기록은 이 파일 하나에만 적습니다.
