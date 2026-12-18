@@ -9,7 +9,7 @@
 - **날짜**: 2026-12-18
 - **문제**: 클라우드의 Claude가 저장소를 읽는 것(clone)은 되지만, 변경 내용을 올리는 것(push)과 PR 만들기는 거부됨.
 - **원인**: 이 저장소에 Claude GitHub App이 설치되어 있지 않아서, Claude에게 쓰기 권한이 없음.
-- **해결 방법**: (진행 중) https://github.com/apps/claude/installations/select_target 에서 Claude GitHub App을 CAMGUARD 저장소에 설치하면 해결됨. 설치 전까지는 문서 파일을 따로 전달해서 정훈님 컴퓨터에서 올림.
+- **해결 방법**: https://github.com/apps/claude/installations/select_target 에서 Claude GitHub App을 CAMGUARD 저장소에 설치함. 그 뒤 다시 push하니 성공해서 PR #1을 올림. (해결)
 
 ## 2. 정훈님 PC에서 `claude` 명령어가 실행되지 않음
 - **날짜**: 2026-12-18
