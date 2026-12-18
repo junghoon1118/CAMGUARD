@@ -250,6 +250,31 @@ body.lab .side{display:none}
 .goal s{display:block;height:6px;margin-top:4px;border-radius:6px;text-decoration:none;background:linear-gradient(90deg,#e3e9ed 30%,#b9d9dd 50%,#e3e9ed 70%);background-size:220% 100%;animation:shine 2s linear infinite}
 @keyframes shine{to{background-position:-220% 0}}
 @media(prefers-reduced-motion:reduce){.goal s{animation:none}}
+
+/* 실제 실험 (게이트웨이 연결 시) */
+#live{position:fixed;right:32px;top:186px;width:360px;padding:14px 16px;border-radius:16px;background:#ffffffd9;border:1px solid #fff;box-shadow:0 18px 44px #1b2a3524;backdrop-filter:blur(16px);font-size:13px;transition:opacity .35s}
+#live[hidden]{display:none}
+body.focus #live,body.zooming #live{opacity:0;pointer-events:none}
+#live header,.live-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:static;pointer-events:auto}
+#live b{font-size:14px}
+.pill{border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;background:#0b7a861a;color:var(--flow)}
+.pill.bad{background:#c93a171a;color:var(--alarm)}
+.gauge{position:relative;height:10px;border-radius:5px;background:#1b2a3514;margin:10px 0 4px;overflow:hidden}
+.gauge i{position:absolute;inset:0 auto 0 0;width:calc(var(--v)*100%);background:var(--flow);transition:width .4s}
+.gauge.bad i{background:var(--alarm)}
+.gauge s{position:absolute;top:0;bottom:0;left:calc(var(--t)*100%);width:2px;background:var(--ink)}
+.pkts{list-style:none;margin-top:8px;font:11.5px/1.5 ui-monospace,Consolas,monospace;max-height:132px;overflow:hidden}
+.pkts li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.pkts li.atk{color:var(--alarm)}
+.pkts li.drop{color:#8b9aa4;text-decoration:line-through}
+.live-head span{white-space:nowrap}
+.live-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.live-btns button{border:1px solid #1b2a3530;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+.live-btns button:hover{background:var(--ink);color:#fff}
+.live-btns button[aria-pressed=true]{background:var(--ink);color:#fff}
+.live-btns button.atk{border-color:#c93a1755;color:var(--alarm);font-weight:700}
+.live-btns button.atk:hover{background:var(--alarm);color:#fff}
+@media(max-width:900px){#live{top:auto;bottom:84px;right:16px;left:16px;width:auto}}
 </style>
 </head>
 <body>
@@ -291,6 +316,14 @@ body.lab .side{display:none}
   <span id="hint">끌어서 돌리고, 장치를 눌러 보세요</span>
   <button id="demo">유출 시연</button>
 </nav>
+
+<section id="live" hidden aria-label="실제 실험 상황">
+  <div class="live-head"><b id="liveTitle">게이트웨이 연결됨</b><span class="pill" id="liveMode"></span></div>
+  <div class="gauge" id="liveGauge"><i></i><s></s></div>
+  <div class="live-head"><span id="liveWhy">평소 통신</span><span id="liveScore">0.00</span></div>
+  <ul class="pkts" id="livePkts"></ul>
+  <div class="live-btns"><button data-live="stop">공격 중지</button><button data-live="autoblock" aria-pressed="true">자동 차단</button><button data-live="reset">초기화</button></div>
+</section>
 
 <aside id="panel" aria-label="장치 정보">
   <button id="close">닫기</button>
@@ -1123,7 +1156,8 @@ const pages = {
       <header><b>${name}</b><span class="tagline">${status}</span></header><p>${situation}</p>
       <dl><dt>분류</dt><dd>${kind}</dd><dt>탐지</dt><dd>${detect}</dd><dt>대응</dt><dd>${response}</dd></dl>
       ${playId ? `<button data-play="${playId}">${played.has(playId) ? '다시 재생' : '지도에서 재생'}</button>` : ''}</article>`;
-    return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 재생은 화면 시연이며 실제 실험 결과가 아닙니다.</p>
+    return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 지도 재생은 화면 시연이고, 실제 실험은 아래 카드에서 실행합니다.</p>
+    ${liveCard()}
     ${card('시나리오 찾기', `<input id="find" type="search" placeholder="예: 비밀번호, 유출, DNS" aria-label="시나리오 검색"><div class="chips">${kinds.map(k => `<button data-kind-filter="${k}">${k}</button>`).join('')}</div>`)}
     ${card('<span id="found"></span>', catalog.map(item).join('') + '<p id="nothing" hidden>맞는 상황이 없습니다. 검색어를 바꾸거나 전체를 눌러 보세요.</p>')}
     ${card('진행 상황', table([['전체 상황', `${catalog.length}개`], ['실험 완료', `${count('실험 완료')}개`], ['계획', `${count('계획')}개`], ['못 막음', `${count('못 막음')}개`]]))}
@@ -1361,6 +1395,116 @@ function play(id) {
     setState('normal');
   }, calm.matches ? 0 : 1800));
 }
+
+/* ---------- 실제 실험: 게이트웨이(라즈베리파이) 연결 ----------
+   게이트웨이에서 `python -m camguard_lab.server` 를 켜고 그 주소로 이 페이지를 열면 연결된다.
+   (GitHub Pages(https)에서는 브라우저가 집 안 http 주소 연결을 막으므로 지도 재생만 된다.)
+   다른 주소의 게이트웨이를 쓰려면 ?gateway=http://192.168.50.1:8000 을 붙인다. */
+const gatewayUrl = new URLSearchParams(location.search).get('gateway') || (location.protocol === 'http:' ? '' : null);
+const live = {on:false, mode:'', autoblock:true, attack:null, attacks:[], blocked:[], score:0, threshold:.6, why:'평소 통신', timeline:[], pkts:[], error:''};
+const KIND = {slow_scan:'포트 스캔', slow_login:'로그인 실패', trickle:'조금씩 빼가기', model:'학습한 모델'};
+
+function liveCard() {
+  if (!live.on) return card('실제 실험', `<p>게이트웨이에 연결되지 않았습니다. 라즈베리파이에서 실험실 서버를 켜고 그 주소로 이 화면을 열면, 아래 버튼으로 우리 장비에 공격 패턴을 천천히 재생하고 자동 차단을 확인할 수 있습니다.</p>`);
+  return card(`실제 실험 <span class="pill">${live.mode === 'mock' ? '모의 모드' : '실기기'}</span>`,
+    `<p>통제된 실험망에서 우리 장비만 대상으로 하는 시뮬레이션입니다.</p>
+    <div class="live-btns">${live.attacks.map(a => `<button class="atk" data-live-attack="${a.name}">${a.label}</button>`).join('')}</div>
+    <div class="live-btns"><button data-live="stop">공격 중지</button><button data-live="autoblock" aria-pressed="${live.autoblock}">자동 차단 ${live.autoblock ? '켜짐' : '꺼짐'}</button><button data-live="reset">초기화</button></div>
+    ${live.error ? `<p style="color:var(--alarm)">${live.error}</p>` : ''}
+    <h3>탐지에서 차단까지</h3>${table(live.timeline.length ? live.timeline.map(([a, t, d]) => [a + (d ? `<br><small>${d}</small>` : ''), t]) : [['아직 실행 전', '']])}
+    <h3>차단한 주소</h3>${table(live.blocked.length ? live.blocked.map(ip => [ip, `<button data-live-unblock="${ip}">해제</button>`]) : [['없음', '']])}`);
+}
+
+function paintLive() {
+  $('live').hidden = !live.on;
+  if (!live.on) return;
+  const bad = live.score >= live.threshold;
+  $('liveTitle').textContent = live.attack ? (live.attacks.find(a => a.name === live.attack)?.label || '공격') + ' 재생 중' : live.blocked.length ? `차단 ${live.blocked.length}건` : '게이트웨이 연결됨';
+  $('liveMode').textContent = live.mode === 'mock' ? '모의' : '실기기';
+  $('liveMode').className = 'pill' + (live.attack ? ' bad' : '');
+  $('liveGauge').className = 'gauge' + (bad ? ' bad' : '');
+  $('liveGauge').style.setProperty('--v', Math.min(1, live.score));
+  $('liveGauge').style.setProperty('--t', live.threshold);
+  $('liveScore').textContent = `${live.score.toFixed(2)} (기준 ${live.threshold.toFixed(2)})`;
+  $('liveWhy').textContent = live.why;
+  $('livePkts').innerHTML = live.pkts.map(p => `<li class="${p.dropped ? 'drop' : p.atk ? 'atk' : ''}">${p.time.slice(3)} ${p.src} → ${p.dst}:${p.dport} ${p.size}B${p.note ? ' ' + p.note : ''}${p.dropped ? ' 차단' : ''}</li>`).join('');
+  document.querySelectorAll('[data-live=autoblock]').forEach(b => b.setAttribute('aria-pressed', live.autoblock));
+}
+
+async function liveCall(path, body = {}) {
+  live.error = '';
+  try {
+    const r = await fetch(gatewayUrl + path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const data = await r.json();
+    if (!r.ok) live.error = data.error || '요청 실패';
+    else Object.assign(live, {autoblock:data.autoblock, blocked:data.blocked, timeline:data.timeline, attack:data.attack});
+  } catch (e) { live.error = '게이트웨이에 연결할 수 없습니다.'; }
+  if (selected === 'lab') render();
+  paintLive();
+}
+
+// 게이트웨이 이벤트를 3D 지도 상태로 옮긴다
+function liveMap(type, e) {
+  if (type === 'attack' && e.state === 'start') {
+    timers.forEach(clearTimeout); timers = [];
+    viewing = null;
+    current = {...scenarios[e.scenario], done:'공격하던 쪽의 연결만 막았습니다. 휴대폰 영상은 계속 나옵니다.'};
+    steps = [[current.first || '공격 재생 시작', clock()]];
+    record(`${e.label} 재생 시작`);
+    setState('leaking');
+  }
+  if (type === 'alert') { steps.push(['이상 감지', clock()]); record(`이상 감지: ${e.why}`); render(); }
+  if (type === 'block') {
+    steps.push(['차단 규칙 적용', clock()]);
+    record(`${e.ip} 차단`);
+    current = {...current, done:`${e.ip} 연결을 막았습니다. 휴대폰 영상은 계속 나옵니다.`};
+    setState('blocked');
+  }
+  if (type === 'reset') { steps = []; setState('normal'); }
+}
+
+function connectLive() {
+  if (gatewayUrl === null || !window.EventSource) return;
+  const stream = new EventSource(gatewayUrl + '/api/stream');
+  stream.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.type === 'status') {
+      Object.assign(live, {on:true, mode:e.mode, autoblock:e.autoblock, attack:e.attack, attacks:e.attacks, blocked:e.blocked, threshold:e.threshold, timeline:e.timeline});
+      document.querySelector('h1 small').textContent = e.mode === 'mock' ? '게이트웨이 모의 모드' : '게이트웨이 실시간';
+      if (selected === 'lab') render();
+    }
+    if (e.type === 'score') Object.assign(live, {score:e.score, threshold:e.threshold, why:e.kind ? `${KIND[e.kind]} · ${e.ip}` : e.why});
+    if (e.type === 'packet') {
+      live.pkts.unshift({...e, time:new Date(e.ts * 1000).toTimeString().slice(0, 8), atk:!e.normal});
+      live.pkts.length = Math.min(live.pkts.length, 8);
+    }
+    if (e.type === 'attack') { live.attack = e.state === 'start' ? e.name : null; }
+    if (e.type === 'block') live.blocked = [...new Set([...live.blocked, e.ip])];
+    if (e.type === 'unblock') live.blocked = live.blocked.filter(ip => ip !== e.ip);
+    if (e.type === 'autoblock') live.autoblock = e.on;
+    if (e.type === 'reset') Object.assign(live, {attack:null, blocked:[], timeline:[]});
+    if (['attack', 'alert', 'block', 'unblock', 'reset'].includes(e.type)) {
+      if (e.type === 'alert') live.timeline.push(['이상 감지', clock(), e.why]);
+      if (e.type === 'block') live.timeline.push(['차단 규칙 적용', clock(), e.ip]);
+      if (e.type === 'attack' && e.state === 'start') live.timeline = [['공격 재생 시작', clock(), e.label]];
+      liveMap(e.type, e);
+      if (selected === 'lab') render();
+    }
+    paintLive();
+  };
+  stream.onerror = () => { live.on = false; paintLive(); };
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-live],[data-live-attack],[data-live-unblock]');
+  if (!t) return;
+  if (t.dataset.liveAttack) { if (scene) close(true); return liveCall('/api/attack/start', {name:t.dataset.liveAttack}); }
+  if (t.dataset.liveUnblock) return liveCall('/api/unblock', {ip:t.dataset.liveUnblock});
+  if (t.dataset.live === 'stop') return liveCall('/api/attack/stop');
+  if (t.dataset.live === 'autoblock') return liveCall('/api/autoblock', {on:!live.autoblock});
+  if (t.dataset.live === 'reset') return liveCall('/api/reset');
+});
+connectLive();
+
 $('close').onclick = () => close();
 panel.addEventListener('input', e => { if (e.target.id === 'find') { filter.text = e.target.value; sift(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
