@@ -252,7 +252,7 @@ body.lab .side{display:none}
 @media(prefers-reduced-motion:reduce){.goal s{animation:none}}
 
 /* 실제 실험 (게이트웨이 연결 시) */
-#live{position:fixed;right:32px;top:186px;width:360px;padding:14px 16px;border-radius:16px;background:#ffffffd9;border:1px solid #fff;box-shadow:0 18px 44px #1b2a3524;backdrop-filter:blur(16px);font-size:13px;transition:opacity .35s}
+#live{position:fixed;right:32px;top:186px;width:380px;max-height:calc(100vh - 290px);overflow:auto;padding:14px 16px;border-radius:16px;background:#ffffffd9;border:1px solid #fff;box-shadow:0 18px 44px #1b2a3524;backdrop-filter:blur(16px);font-size:13px;transition:opacity .35s}
 #live[hidden]{display:none}
 body.focus #live,body.zooming #live{opacity:0;pointer-events:none}
 #live header,.live-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:static;pointer-events:auto}
@@ -268,6 +268,27 @@ body.focus #live,body.zooming #live{opacity:0;pointer-events:none}
 .pkts li.atk{color:var(--alarm)}
 .pkts li.drop{color:#8b9aa4;text-decoration:line-through}
 .live-head span{white-space:nowrap}
+.live-btns[hidden]{display:none}
+.live-head.small{font-size:12px;color:var(--soft);margin-top:2px}
+#live .feature{color:var(--soft);margin:4px 0 0;font-size:12.5px;word-break:keep-all}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.kpis div{background:#fff;border:1px solid #1b2a3514;border-radius:10px;padding:7px 9px;min-width:0}
+.kpis span{display:block;font-size:11.5px;color:var(--soft)}
+.kpis b{display:block;font-size:19px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis b.bad{color:var(--alarm)}
+.kpis b.ok{color:var(--flow)}
+.kpis small{display:block;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+svg.flow{width:100%;height:64px;margin-top:10px;display:block;background:#1b2a3508;border-radius:8px}
+svg.flow rect.ok{fill:var(--flow)}
+svg.flow rect.bad{fill:var(--alarm)}
+svg.flow rect.drop{fill:#8b9aa4}
+svg.flow line{stroke:#1b2a3566;stroke-dasharray:3 3;stroke-width:1;vector-effect:non-scaling-stroke}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--soft);margin-top:4px}
+.legend span:last-child{margin-left:auto}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.legend i.ok{background:var(--flow)}
+.legend i.bad{background:var(--alarm)}
+.legend em{font-style:normal}
 .live-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .live-btns button{border:1px solid #1b2a3530;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
 .live-btns button:hover{background:var(--ink);color:#fff}
@@ -317,12 +338,20 @@ body.focus #live,body.zooming #live{opacity:0;pointer-events:none}
   <button id="demo">유출 시연</button>
 </nav>
 
-<section id="live" hidden aria-label="실제 실험 상황">
-  <div class="live-head"><b id="liveTitle">게이트웨이 연결됨</b><span class="pill" id="liveMode"></span></div>
+<section id="live" hidden aria-label="지금 통신 상황">
+  <div class="live-head"><b id="liveTitle"></b><span class="pill" id="liveMode"></span></div>
+  <p class="feature" id="liveFeature"></p>
+  <div class="kpis">
+    <div><span id="k1n">새어 나간 양</span><b id="k1">0 KB</b></div>
+    <div><span>지금 속도</span><b id="k2">0</b><small id="k2s"></small></div>
+    <div><span>판단</span><b id="k3"></b><small id="k3s"></small></div>
+  </div>
+  <svg class="flow" id="liveChart" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="axis legend"><span><i class="ok"></i>내 휴대폰</span><span><i class="bad"></i><em id="badName">낯선 상대</em></span><span>최근 15초</span></div>
   <div class="gauge" id="liveGauge"><i></i><s></s></div>
-  <div class="live-head"><span id="liveWhy">평소 통신</span><span id="liveScore">0.00</span></div>
+  <div class="live-head small"><span id="liveWhy">이상 점수</span><span id="liveScore">0.00</span></div>
   <ul class="pkts" id="livePkts"></ul>
-  <div class="live-btns"><button data-live="stop">공격 중지</button><button data-live="autoblock" aria-pressed="true">자동 차단</button><button data-live="reset">초기화</button></div>
+  <div class="live-btns" id="liveBtns"><button data-live="stop">공격 중지</button><button data-live="autoblock" aria-pressed="true">자동 차단</button><button data-live="reset">초기화</button></div>
 </section>
 
 <aside id="panel" aria-label="장치 정보">
@@ -1156,7 +1185,7 @@ const pages = {
       <header><b>${name}</b><span class="tagline">${status}</span></header><p>${situation}</p>
       <dl><dt>분류</dt><dd>${kind}</dd><dt>탐지</dt><dd>${detect}</dd><dt>대응</dt><dd>${response}</dd></dl>
       ${playId ? `<button data-play="${playId}">${played.has(playId) ? '다시 재생' : '지도에서 재생'}</button>` : ''}</article>`;
-    return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 지도 재생은 화면 시연이고, 실제 실험은 아래 카드에서 실행합니다.</p>
+    return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 재생을 누르면 지도 옆에 그 상황의 패킷과 새어 나가는 양이 보입니다 (예시 값).</p>
     ${liveCard()}
     ${card('시나리오 찾기', `<input id="find" type="search" placeholder="예: 비밀번호, 유출, DNS" aria-label="시나리오 검색"><div class="chips">${kinds.map(k => `<button data-kind-filter="${k}">${k}</button>`).join('')}</div>`)}
     ${card('<span id="found"></span>', catalog.map(item).join('') + '<p id="nothing" hidden>맞는 상황이 없습니다. 검색어를 바꾸거나 전체를 눌러 보세요.</p>')}
@@ -1360,9 +1389,10 @@ function startLeak(id = 'D') {
   if (!scene) close();
   steps = [[current.first || '전송 시작', clock()]];
   setState('leaking');
-  timers.push(setTimeout(() => { steps.push(['이상 감지', clock()]); record('이상 통신 감지'); render(); }, 3000));
-  timers.push(setTimeout(() => { steps.push(['차단 규칙 적용', clock()]); record(`${EVIL} 차단`); setState('blocked'); }, 3600));
-  timers.push(setTimeout(() => { steps.push([current.last || '전송 중단 확인', clock()]); render(); }, 4600));
+  simStart(id);
+  timers.push(setTimeout(() => { steps.push(['이상 감지', clock()]); record('이상 통신 감지'); render(); }, DETECT_MS));
+  timers.push(setTimeout(() => { steps.push(['차단 규칙 적용', clock()]); record(`${EVIL} 차단`); setState('blocked'); }, DETECT_MS + 600));
+  timers.push(setTimeout(() => { steps.push([current.last || '전송 중단 확인', clock()]); render(); }, DETECT_MS + 1600));
 }
 function reset() {
   timers.forEach(clearTimeout);
@@ -1373,6 +1403,7 @@ function reset() {
   record('카메라 연결됨');
   if (!scene) close();
   setState('normal');
+  simStop();
 }
 
 $('demo').onclick = () => state === 'normal' && !viewing ? startLeak() : reset();
@@ -1386,6 +1417,7 @@ function play(id) {
   viewing = null;
   record('카메라 연결됨');
   setState('normal');
+  simStop();
   close();
   timers.push(setTimeout(() => {
     if (!scenarios[id].normal) return startLeak(id);
@@ -1393,19 +1425,177 @@ function play(id) {
     played.add(id);
     record(`${scenarios[id].name}: 허용한 연결`);
     setState('normal');
+    simStart(id);
   }, calm.matches ? 0 : 1800));
+}
+
+/* ---------- 지금 통신 상황: 시나리오 재생과 실제 실험을 같은 패널로 보여 준다 ----------
+   시나리오 재생(지도에서 재생)은 시나리오마다 정해 둔 패킷 패턴을 만들어 보여 준다 (예시 값).
+   게이트웨이에 연결되면 같은 패널에 실제 패킷을 보여 준다. */
+const DETECT_MS = 7000;             // 재생에서 이상 감지까지 걸리는 시간 (유출이 쌓이는 게 보이도록)
+const NORMAL = [.2, .8];            // 평소 카메라 송신 속도 (Mbps)
+const PHONE = '192.168.0.12', CAM = '192.168.50.192';
+const TICK = .25, BARS = 60;        // 0.25초마다 한 칸, 60칸 = 15초
+const pick = (a, b) => Math.round(a + Math.random() * (b - a));
+
+/* 시나리오별 패킷 패턴
+   kind: 판단 칸에 쓰는 유형 / feature: 이 시나리오의 패킷 모양 한 줄 설명
+   count: 첫 칸에 보여 줄 숫자 (기본은 새어 나간 양) / gen: 0.25초마다 공격 패킷을 만든다 */
+const PROFILES = {
+  A:  {kind:'정상', feature:'허용한 휴대폰으로만 영상 패킷이 갑니다. 낯선 상대가 없습니다.'},
+  A2: {kind:'정상', feature:'밖에 있는 내 휴대폰(LTE)으로 영상이 갑니다. 허용한 상대입니다.'},
+  D:  {kind:'영상 유출', leak:true, feature:'큰 패킷(약 1.4KB)이 쉬지 않고 낯선 서버로 나갑니다.',
+       gen: (t, out) => { const bytes = mbps(scenarios.D) * 125000 * TICK; out(EVIL, 443, 'TCP', 1400, '', bytes); }},
+  D2: {kind:'영상 유출', leak:true, feature:'작은 조각(300~600B)이 평소 속도 안에서 조금씩 나갑니다. 속도만 보면 정상과 비슷합니다.',
+       gen: (t, out) => { const bytes = mbps(scenarios.D2) * 125000 * TICK; out(EVIL, 443, 'TCP', pick(300, 600), '', bytes); }},
+  B:  {kind:'원격 조종', feature:'작은 패킷이 오가며 연결을 유지하고, 가끔 명령을 받습니다.',
+       count:['명령 수신', p => `${p.cmds}번`],
+       gen: (t, out, p) => { out(EVIL, 4444, 'TCP', pick(80, 200), '유지', 150);
+         if (t % 12 === 0) { p.cmds++; out(EVIL, 4444, 'TCP', 320, '명령 수신', 320, 'in'); } }},
+  C:  {kind:'주기 신호', feature:'2초마다 똑같은 크기(64B)의 신호가 정확히 반복됩니다.',
+       count:['보낸 신호', p => `${p.beacons}번`],
+       gen: (t, out, p) => { if (t % 8 === 0) { p.beacons++; out(EVIL, 8080, 'TCP', 64, '비컨', 64); } }},
+  E:  {kind:'침입 시도', inbound:true, feature:'바깥에서 로그인 요청이 계속 들어오고, 카메라는 "비밀번호 틀림(401)"으로 답합니다.',
+       count:['로그인 실패', p => `${p.fails}번`],
+       gen: (t, out, p) => { if (t % 3 === 0) { p.fails++; out(EVIL, 80, 'TCP', 300, 'POST /login', 300, 'in'); out(EVIL, 41000 + p.fails, 'TCP', 180, '401 틀림', 180, 'out'); } }},
+  F:  {kind:'정찰', inbound:true, feature:'바깥에서 카메라 포트를 하나씩 두드립니다 (연결 시도 SYN).',
+       count:['두드린 포트', p => `${p.ports}개`],
+       gen: (t, out, p) => { for (let i = 0; i < 2; i++) { const port = [21, 22, 23, 53, 80, 443, 554, 1883, 8080, 8554][p.ports % 10] + Math.floor(p.ports / 10) * 1000; p.ports++; out(EVIL, port, 'TCP', 60, 'SYN', 60, 'in'); } }},
+  G:  {kind:'공격 참여', feature:'카메라가 여러 주소로 한꺼번에 많은 패킷을 보냅니다.',
+       count:['공격 상대', p => `${p.targets.size}곳`],
+       gen: (t, out, p) => { for (let i = 0; i < 3; i++) { const ip = `198.51.100.${pick(2, 250)}`; p.targets.add(ip); out(ip, 80, 'UDP', 1000, '', mbps(scenarios.G) * 125000 * TICK / 3); } }},
+  H:  {kind:'숨겨 보내기', leak:true, feature:'주소 조회(DNS) 요청의 이름 안에 데이터를 잘게 실어 보냅니다.',
+       count:['DNS 요청', p => `${p.dns}번`],
+       gen: (t, out, p) => { for (let i = 0; i < 5; i++) { p.dns++; out(EVIL, 53, 'UDP', 250, `${Math.random().toString(36).slice(2, 12)}….evil.example`, 250); } }}
+};
+const mbps = sc => sc.rate * (sc.share ?? 100) / 100;   // 낯선 상대로 가는 속도
+
+const hud = {on:false, id:null, live:false, t:0, total:0, ok:0, bad:0, dropped:false, series:[], pkts:[], score:.35, threshold:.6,
+             cmds:0, beacons:0, fails:0, ports:0, dns:0, targets:new Set(), why:'평소 통신'};
+
+const sideView = on => { if (!scene && !narrow) Object.assign(goal, {tx:overview().tx + (on ? 2.4 : 0), zoom:on ? .86 : overview().zoom}); };   // 패널에 가리지 않게 지도를 왼쪽으로
+function simStart(id) {
+  Object.assign(hud, {on:true, id, live:false, t:0, total:0, ok:0, bad:0, series:[], pkts:[], score:.35,
+                      cmds:0, beacons:0, fails:0, ports:0, dns:0, targets:new Set(), startAt:performance.now(), blockedAt:0});
+  sideView(true);
+  paintHud();
+}
+function simStop() { if (hud.on) sideView(false); hud.on = false; paintHud(); }
+
+// 패킷 한 줄을 목록에 넣는다
+function addPkt(src, dst, dport, proto, size, note, bad, dropped) {
+  hud.pkts.unshift({time:clock().slice(3), src, dst, dport, proto, size, note, bad, dropped});
+  hud.pkts.length = Math.min(hud.pkts.length, 7);
+}
+
+// 0.25초마다: 재생 중이면 패킷을 만들고, 그래프를 한 칸 민다
+setInterval(() => {
+  if (!hud.on) return;
+  hud.t++;
+  if (!hud.live) {
+    const prof = PROFILES[hud.id] || {};
+    const sc = scenarios[hud.id] || {};
+    const okRate = prof.kind === '정상' ? sc.rate : .4;
+    hud.ok += okRate * 125000 * TICK;
+    if (hud.t % 2 === 0) addPkt(CAM, PHONE, 5004, 'UDP', pick(1100, 1400), '영상', false, false);
+    const attacking = state === 'leaking' || state === 'allowed' || (state === 'blocked' && performance.now() - hud.blockedAt < 1500);
+    if (state === 'blocked' && !hud.blockedAt) hud.blockedAt = performance.now();
+    if (prof.gen && attacking) {
+      const dropped = state === 'blocked';
+      prof.gen(hud.t, (peer, port, proto, size, note, bytes, dir = prof.inbound ? 'in' : 'out') => {
+        const [src, dst] = dir === 'in' ? [peer, CAM] : [CAM, peer];
+        if (Math.random() < .6 || note) addPkt(src, dst, port, proto, size, note, true, dropped);
+        if (!dropped) { hud.bad += bytes; if (prof.leak) hud.total += bytes; }
+        else hud.dropped = true;
+      }, hud);
+    }
+    // 이상 점수: 감지 시점에 시나리오 점수까지 오른다, 차단 뒤에는 내려간다
+    const target = parseFloat(sc.score) || (prof.kind === '정상' ? .36 : .72);
+    const since = performance.now() - hud.startAt;
+    hud.score = state === 'blocked' ? Math.max(.34, hud.score - .03)
+      : prof.kind === '정상' ? .32 + Math.random() * .06
+      : .35 + (target - .35) * Math.min(1, since / DETECT_MS);
+    hud.why = state === 'blocked' ? '차단 후 점수가 내려가는 중' : prof.kind === '정상' ? '학습한 평소 패턴과 비슷' : '평소 패턴과 다름';
+  }
+  hud.series.push({ok:hud.ok, bad:hud.bad, drop:hud.dropped});
+  hud.series.length > BARS && hud.series.shift();
+  hud.ok = hud.bad = 0; hud.dropped = false;
+  paintHud();
+}, TICK * 1000);
+
+const size = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? Math.round(b / 1e3) + ' KB' : Math.round(b) + ' B';
+
+function paintHud() {
+  const show = hud.on;
+  $('live').hidden = !show;
+  if (!show) return;
+  const prof = (hud.live ? live.profile : PROFILES[hud.id]) || {kind:'정상', feature:''};
+  const sc = scenarios[hud.id] || {};
+  const last = hud.series.slice(-4);                       // 최근 1초
+  const badMbps = last.reduce((a, r) => a + r.bad, 0) * 8 / 1e6;
+  const allMbps = last.reduce((a, r) => a + r.ok + r.bad, 0) * 8 / 1e6;
+  const blocked = state === 'blocked';
+  const isNormal = prof.kind === '정상';
+
+  $('liveTitle').textContent = (hud.live ? live.label : sc.name) || '지금 통신';
+  $('liveMode').textContent = hud.live ? (live.mode === 'mock' ? '게이트웨이 모의' : '게이트웨이 실시간') : '시나리오 재생 · 예시 값';
+  $('liveMode').className = 'pill' + (!isNormal && !blocked ? ' bad' : '');
+  $('liveFeature').textContent = prof.feature;
+
+  // 첫 칸: 새어 나간 양 또는 시나리오별 횟수
+  const [name, fn] = prof.count || ['새어 나간 양', p => size(p.total)];
+  $('k1n').textContent = isNormal ? '낯선 상대로 간 양' : name;
+  $('k1').textContent = isNormal ? '0 B' : fn(hud);
+  $('k1').className = isNormal ? 'ok' : 'bad';
+  // 둘째 칸: 지금 속도와 평소 대비
+  $('k2').textContent = `${allMbps.toFixed(1)} Mbps`;
+  const fast = !isNormal && allMbps > NORMAL[1] + .2;
+  $('k2').className = fast ? 'bad' : '';
+  $('k2s').textContent = blocked ? '차단 후 평소 속도' : fast ? `평소(0.4)의 ${(allMbps / .4).toFixed(0)}배` : isNormal ? '시청 중이라 늘어남' : '평소 범위';
+  // 셋째 칸: 판단 (대량/소량 구분)
+  const scale = prof.leak && !isNormal ? (mbps(sc) > NORMAL[1] ? '대량 유출' : '소량 유출') : prof.kind;
+  $('k3').textContent = blocked ? '차단됨' : scale;
+  $('k3').className = blocked || isNormal ? 'ok' : 'bad';
+  $('k3s').textContent = blocked ? `${scale} 막음` : prof.leak ? `낯선 상대로 ${badMbps.toFixed(2)} Mbps` : isNormal ? '허용한 상대' : prof.inbound ? '바깥에서 들어오는 시도' : '카메라가 보내는 중';
+  $('badName').textContent = prof.inbound ? '바깥에서 온 시도' : '낯선 상대';
+
+  // 시간 그래프: 칸마다 내 휴대폰(청록)과 낯선 상대(빨강)
+  const max = Math.max(1, ...hud.series.map(r => r.ok + r.bad));
+  const w = 300 / BARS, normalY = 64 - 64 * (NORMAL[1] * 125000 * TICK) / max;
+  $('liveChart').innerHTML = hud.series.map((r, i) => {
+    const x = (i + BARS - hud.series.length) * w, ho = 60 * r.ok / max, hb = r.bad ? Math.max(4, 60 * r.bad / max) : 0;   // 작은 공격 패킷도 보이게 최소 4
+    return `<rect class="ok" x="${x}" y="${64 - ho}" width="${w - 1}" height="${ho}"/>` +
+      (hb || r.drop ? `<rect class="${r.drop && !r.bad ? 'drop' : 'bad'}" x="${x}" y="${64 - ho - (hb || 3)}" width="${w - 1}" height="${hb || 3}"/>` : '');
+  }).join('') + `<line x1="0" x2="300" y1="${normalY}" y2="${normalY}"/>`;
+
+  // 이상 점수
+  const bad = hud.score >= hud.threshold;
+  $('liveGauge').className = 'gauge' + (bad ? ' bad' : '');
+  $('liveGauge').style.setProperty('--v', Math.min(1, hud.score));
+  $('liveGauge').style.setProperty('--t', hud.threshold);
+  $('liveWhy').textContent = `이상 점수 · ${hud.why}`;
+  $('liveScore').textContent = `${hud.score.toFixed(2)} (기준 ${hud.threshold.toFixed(2)})`;
+
+  $('livePkts').innerHTML = hud.pkts.map(p => `<li class="${p.dropped ? 'drop' : p.bad ? 'atk' : ''}">${p.time} ${p.src} → ${p.dst}:${p.dport} ${p.size}B${p.note ? ' ' + p.note : ''}${p.dropped ? ' 차단' : ''}</li>`).join('');
+  $('liveBtns').hidden = !hud.live;
+  document.querySelectorAll('[data-live=autoblock]').forEach(b => b.setAttribute('aria-pressed', live.autoblock));
 }
 
 /* ---------- 실제 실험: 게이트웨이(라즈베리파이) 연결 ----------
    게이트웨이에서 `python -m camguard_lab.server` 를 켜고 그 주소로 이 페이지를 열면 연결된다.
-   (GitHub Pages(https)에서는 브라우저가 집 안 http 주소 연결을 막으므로 지도 재생만 된다.)
+   (GitHub Pages(https)에서는 브라우저가 집 안 http 주소 연결을 막으므로 시나리오 재생만 된다.)
    다른 주소의 게이트웨이를 쓰려면 ?gateway=http://192.168.50.1:8000 을 붙인다. */
 const gatewayUrl = new URLSearchParams(location.search).get('gateway') || (location.protocol === 'http:' ? '' : null);
-const live = {on:false, mode:'', autoblock:true, attack:null, attacks:[], blocked:[], score:0, threshold:.6, why:'평소 통신', timeline:[], pkts:[], error:''};
+const live = {on:false, mode:'', autoblock:true, attack:null, attacks:[], blocked:[], timeline:[], error:'', label:'', profile:null};
 const KIND = {slow_scan:'포트 스캔', slow_login:'로그인 실패', trickle:'조금씩 빼가기', model:'학습한 모델'};
+const LIVE_PROFILES = {
+  slow_scan:  {...PROFILES.F, count:['두드린 포트', p => `${p.ports}개`], feature:'2초에 하나씩 포트를 두드립니다. 1초 단위로는 평범해 보여 2분 창으로 봅니다.'},
+  slow_login: {...PROFILES.E, count:['로그인 실패', p => `${p.fails}번`], feature:'4초에 한 번 틀린 비밀번호를 보냅니다.'},
+  trickle:    {...PROFILES.D2, feature:'1초에 512바이트씩 처음 보는 주소로 나갑니다.'}
+};
 
 function liveCard() {
-  if (!live.on) return card('실제 실험', `<p>게이트웨이에 연결되지 않았습니다. 라즈베리파이에서 실험실 서버를 켜고 그 주소로 이 화면을 열면, 아래 버튼으로 우리 장비에 공격 패턴을 천천히 재생하고 자동 차단을 확인할 수 있습니다.</p>`);
+  if (!live.on) return '';
   return card(`실제 실험 <span class="pill">${live.mode === 'mock' ? '모의 모드' : '실기기'}</span>`,
     `<p>통제된 실험망에서 우리 장비만 대상으로 하는 시뮬레이션입니다.</p>
     <div class="live-btns">${live.attacks.map(a => `<button class="atk" data-live-attack="${a.name}">${a.label}</button>`).join('')}</div>
@@ -1413,22 +1603,6 @@ function liveCard() {
     ${live.error ? `<p style="color:var(--alarm)">${live.error}</p>` : ''}
     <h3>탐지에서 차단까지</h3>${table(live.timeline.length ? live.timeline.map(([a, t, d]) => [a + (d ? `<br><small>${d}</small>` : ''), t]) : [['아직 실행 전', '']])}
     <h3>차단한 주소</h3>${table(live.blocked.length ? live.blocked.map(ip => [ip, `<button data-live-unblock="${ip}">해제</button>`]) : [['없음', '']])}`);
-}
-
-function paintLive() {
-  $('live').hidden = !live.on;
-  if (!live.on) return;
-  const bad = live.score >= live.threshold;
-  $('liveTitle').textContent = live.attack ? (live.attacks.find(a => a.name === live.attack)?.label || '공격') + ' 재생 중' : live.blocked.length ? `차단 ${live.blocked.length}건` : '게이트웨이 연결됨';
-  $('liveMode').textContent = live.mode === 'mock' ? '모의' : '실기기';
-  $('liveMode').className = 'pill' + (live.attack ? ' bad' : '');
-  $('liveGauge').className = 'gauge' + (bad ? ' bad' : '');
-  $('liveGauge').style.setProperty('--v', Math.min(1, live.score));
-  $('liveGauge').style.setProperty('--t', live.threshold);
-  $('liveScore').textContent = `${live.score.toFixed(2)} (기준 ${live.threshold.toFixed(2)})`;
-  $('liveWhy').textContent = live.why;
-  $('livePkts').innerHTML = live.pkts.map(p => `<li class="${p.dropped ? 'drop' : p.atk ? 'atk' : ''}">${p.time.slice(3)} ${p.src} → ${p.dst}:${p.dport} ${p.size}B${p.note ? ' ' + p.note : ''}${p.dropped ? ' 차단' : ''}</li>`).join('');
-  document.querySelectorAll('[data-live=autoblock]').forEach(b => b.setAttribute('aria-pressed', live.autoblock));
 }
 
 async function liveCall(path, body = {}) {
@@ -1440,7 +1614,7 @@ async function liveCall(path, body = {}) {
     else Object.assign(live, {autoblock:data.autoblock, blocked:data.blocked, timeline:data.timeline, attack:data.attack});
   } catch (e) { live.error = '게이트웨이에 연결할 수 없습니다.'; }
   if (selected === 'lab') render();
-  paintLive();
+  paintHud();
 }
 
 // 게이트웨이 이벤트를 3D 지도 상태로 옮긴다
@@ -1448,6 +1622,7 @@ function liveMap(type, e) {
   if (type === 'attack' && e.state === 'start') {
     timers.forEach(clearTimeout); timers = [];
     viewing = null;
+    hud.id = e.scenario;
     current = {...scenarios[e.scenario], done:'공격하던 쪽의 연결만 막았습니다. 휴대폰 영상은 계속 나옵니다.'};
     steps = [[current.first || '공격 재생 시작', clock()]];
     record(`${e.label} 재생 시작`);
@@ -1469,20 +1644,33 @@ function connectLive() {
   stream.onmessage = m => {
     const e = JSON.parse(m.data);
     if (e.type === 'status') {
-      Object.assign(live, {on:true, mode:e.mode, autoblock:e.autoblock, attack:e.attack, attacks:e.attacks, blocked:e.blocked, threshold:e.threshold, timeline:e.timeline});
+      Object.assign(live, {on:true, mode:e.mode, autoblock:e.autoblock, attack:e.attack, attacks:e.attacks, blocked:e.blocked, timeline:e.timeline});
+      hud.threshold = e.threshold;
       document.querySelector('h1 small').textContent = e.mode === 'mock' ? '게이트웨이 모의 모드' : '게이트웨이 실시간';
       if (selected === 'lab') render();
     }
-    if (e.type === 'score') Object.assign(live, {score:e.score, threshold:e.threshold, why:e.kind ? `${KIND[e.kind]} · ${e.ip}` : e.why});
+    if (!hud.live && e.type !== 'attack') return;   // 시나리오 재생 중이면 실제 패킷은 패널에 섞지 않는다
+    if (e.type === 'score') Object.assign(hud, {score:e.score, threshold:e.threshold, why:e.kind ? `${KIND[e.kind]} · ${e.ip}` : e.why});
     if (e.type === 'packet') {
-      live.pkts.unshift({...e, time:new Date(e.ts * 1000).toTimeString().slice(0, 8), atk:!e.normal});
-      live.pkts.length = Math.min(live.pkts.length, 8);
+      const bytes = e.dropped ? 0 : e.size;
+      if (e.normal) hud.ok += bytes; else { hud.bad += bytes; if (live.attack === 'trickle') hud.total += bytes; }
+      if (e.dropped) hud.dropped = true;
+      if (!e.normal && e.flags === 'S') hud.ports++;
+      if (e.note === '401') hud.fails++;
+      if (!e.normal || Math.random() < .3) addPkt(e.src, e.dst, e.dport, e.proto, e.size, e.note === '401' ? '401 틀림' : e.flags === 'S' ? 'SYN' : '', !e.normal, e.dropped);
     }
-    if (e.type === 'attack') { live.attack = e.state === 'start' ? e.name : null; }
+    if (e.type === 'attack') {
+      live.attack = e.state === 'start' ? e.name : null;
+      if (e.state === 'start') {
+        simStart(e.scenario);
+        Object.assign(hud, {live:true});
+        Object.assign(live, {label:e.label, profile:LIVE_PROFILES[e.name]});
+      }
+    }
     if (e.type === 'block') live.blocked = [...new Set([...live.blocked, e.ip])];
     if (e.type === 'unblock') live.blocked = live.blocked.filter(ip => ip !== e.ip);
     if (e.type === 'autoblock') live.autoblock = e.on;
-    if (e.type === 'reset') Object.assign(live, {attack:null, blocked:[], timeline:[]});
+    if (e.type === 'reset') { Object.assign(live, {attack:null, blocked:[], timeline:[]}); simStop(); }
     if (['attack', 'alert', 'block', 'unblock', 'reset'].includes(e.type)) {
       if (e.type === 'alert') live.timeline.push(['이상 감지', clock(), e.why]);
       if (e.type === 'block') live.timeline.push(['차단 규칙 적용', clock(), e.ip]);
@@ -1490,9 +1678,8 @@ function connectLive() {
       liveMap(e.type, e);
       if (selected === 'lab') render();
     }
-    paintLive();
   };
-  stream.onerror = () => { live.on = false; paintLive(); };
+  stream.onerror = () => { live.on = false; };
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-live],[data-live-attack],[data-live-unblock]');
