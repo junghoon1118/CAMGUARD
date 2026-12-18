@@ -257,6 +257,8 @@ body.lab .side{display:none}
 .case dt{color:var(--soft)}
 .case dd{margin:0}
 .case [data-play]{margin-top:8px;padding:5px 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
+.case [data-video]{margin:8px 0 0 4px;padding:4px 13px;border:1px solid #1b2a3540;border-radius:999px;background:#fff;font-size:13px;font-weight:700}
+.case [data-video]:hover{background:var(--ink);color:#fff}
 .case[hidden]{display:none}
 .goal{margin-top:10px;font-size:13px}
 .goal div{display:flex;justify-content:space-between}
@@ -309,6 +311,16 @@ svg.flow line{stroke:#1b2a3566;stroke-dasharray:3 3;stroke-width:1;vector-effect
 .live-btns button.atk{border-color:#c93a1755;color:var(--alarm);font-weight:700}
 .live-btns button.atk:hover{background:var(--alarm);color:#fff}
 @media(max-width:900px){#live{top:auto;bottom:84px;right:16px;left:16px;width:auto}}
+
+/* 실제 실험 녹화 영상 */
+#vid{margin:auto;border:0;border-radius:18px;padding:18px;width:min(880px,92vw);background:#fff;box-shadow:0 30px 80px #10202c66}
+#vid::backdrop{background:#10202cb3;backdrop-filter:blur(4px)}
+.vid-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vid-head button{border:0;background:#1b2a3512;border-radius:8px;padding:4px 12px}
+#vidPlayer{width:100%;border-radius:12px;background:#10202c;display:block;aspect-ratio:16/9}
+#vidPlayer[hidden]{display:none}
+#vidNote{color:var(--soft);font-size:13px;margin-top:10px;word-break:keep-all}
+#vidNote code{background:#1b2a3510;border-radius:4px;padding:1px 6px}
 </style>
 </head>
 <body>
@@ -366,6 +378,12 @@ svg.flow line{stroke:#1b2a3566;stroke-dasharray:3 3;stroke-width:1;vector-effect
   <ul class="pkts" id="livePkts"></ul>
   <div class="live-btns" id="liveBtns"><button data-live="stop">공격 중지</button><button data-live="autoblock" aria-pressed="true">자동 차단</button><button data-live="reset">초기화</button></div>
 </section>
+
+<dialog id="vid" aria-label="실제 실험 녹화 영상">
+  <div class="vid-head"><b id="vidTitle"></b><button id="vidClose">닫기</button></div>
+  <video id="vidPlayer" controls playsinline></video>
+  <p id="vidNote"></p>
+</dialog>
 
 <aside id="panel" aria-label="장치 정보">
   <button id="close">닫기</button>
@@ -1197,7 +1215,8 @@ const pages = {
     const item = ([kind, name, situation, detect, response, status, playId]) => `<article class="case ${kind === '정상' ? 'ok' : status === '못 막음' ? 'out' : ''}" data-kind="${kind}">
       <header><b>${name}</b><span class="tagline">${status}</span></header><p>${situation}</p>
       <dl><dt>분류</dt><dd>${kind}</dd><dt>탐지</dt><dd>${detect}</dd><dt>대응</dt><dd>${response}</dd></dl>
-      ${playId ? `<button data-play="${playId}">${played.has(playId) ? '다시 재생' : '지도에서 재생'}</button>` : ''}</article>`;
+      ${playId ? `<button data-play="${playId}">${played.has(playId) ? '다시 재생' : '지도에서 재생'}</button>` : ''}
+      ${playId && kind !== '정상' ? `<button data-video="${playId}" data-name="${name}">녹화 영상</button>` : ''}</article>`;
     return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 재생을 누르면 지도 옆에 그 상황의 패킷과 새어 나가는 양이 보입니다 (예시 값).</p>
     ${card('현실 공격 시나리오', `<p>무차별 대입, 악성 펌웨어 감염, 원격 제어(C2), 디도스처럼 실제 IoT 카메라가 당하는 공격을 단계별 패킷 흐름으로 봅니다.</p><a class="act" style="display:block;text-align:center;text-decoration:none" href="attack-lab.html">공격 시나리오 실험실 열기</a>`)}
     ${liveCard()}
@@ -1706,6 +1725,23 @@ document.addEventListener('click', e => {
 });
 connectLive();
 
+/* 실제 실험 녹화 영상: videos/<재생 번호>.mp4 를 넣으면 시나리오의 '녹화 영상'에서 재생된다
+   (예: 영상 소량 유출 → videos/D2.mp4). 파일이 없으면 넣는 방법을 안내한다. */
+function showVideo(id, name) {
+  const v = $('vidPlayer'), file = `videos/${id}.mp4`;
+  $('vidTitle').textContent = `${name} · 실제 실험 녹화`;
+  $('vidNote').textContent = '통제된 실험망에서 우리 장비로 재현한 영상입니다.';
+  v.hidden = false;
+  v.onerror = () => {
+    v.hidden = true;
+    $('vidNote').innerHTML = `아직 녹화한 영상이 없습니다. 실험을 녹화한 파일을 <code>${file}</code> 이름으로 저장소에 넣으면 여기서 바로 재생됩니다.`;
+  };
+  v.src = file;
+  $('vid').showModal();
+}
+$('vidClose').onclick = () => $('vid').close();
+$('vid').addEventListener('close', () => { $('vidPlayer').pause(); $('vidPlayer').removeAttribute('src'); });
+
 $('close').onclick = () => close();
 panel.addEventListener('input', e => { if (e.target.id === 'find') { filter.text = e.target.value; sift(); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
@@ -1720,6 +1756,8 @@ panel.addEventListener('click', e => {
   if (chip) { filter.kind = chip.dataset.kindFilter; return sift(); }
   const chosen = e.target.closest('[data-play]');
   if (chosen) return play(chosen.dataset.play);
+  const rec = e.target.closest('[data-video]');
+  if (rec) return showVideo(rec.dataset.video, rec.dataset.name);
   if (e.target.matches('[data-release]') && confirm(`${blockedOld.address}의 차단을 해제할까요?`)) {
     blockedOld.on = false;
     record(`${blockedOld.address} 차단 해제`);
