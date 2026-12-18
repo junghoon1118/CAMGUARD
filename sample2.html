@@ -1186,6 +1186,7 @@ const pages = {
       <dl><dt>분류</dt><dd>${kind}</dd><dt>탐지</dt><dd>${detect}</dd><dt>대응</dt><dd>${response}</dd></dl>
       ${playId ? `<button data-play="${playId}">${played.has(playId) ? '다시 재생' : '지도에서 재생'}</button>` : ''}</article>`;
     return `<h2>실험실</h2><p>상황별로 어떻게 찾고 막을지 정리한 목록입니다. 재생을 누르면 지도 옆에 그 상황의 패킷과 새어 나가는 양이 보입니다 (예시 값).</p>
+    ${card('현실 공격 시나리오', `<p>무차별 대입, 악성 펌웨어 감염, 원격 제어(C2), 디도스처럼 실제 IoT 카메라가 당하는 공격을 단계별 패킷 흐름으로 봅니다.</p><a class="act" style="display:block;text-align:center;text-decoration:none" href="attack-lab.html">공격 시나리오 실험실 열기</a>`)}
     ${liveCard()}
     ${card('시나리오 찾기', `<input id="find" type="search" placeholder="예: 비밀번호, 유출, DNS" aria-label="시나리오 검색"><div class="chips">${kinds.map(k => `<button data-kind-filter="${k}">${k}</button>`).join('')}</div>`)}
     ${card('<span id="found"></span>', catalog.map(item).join('') + '<p id="nothing" hidden>맞는 상황이 없습니다. 검색어를 바꾸거나 전체를 눌러 보세요.</p>')}
