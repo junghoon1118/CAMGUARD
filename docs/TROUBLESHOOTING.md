@@ -15,16 +15,37 @@
 - **날짜**: 2026-12-18
 - **문제**: `claude plugin list`를 실행하면 "명령어를 찾을 수 없음" 오류가 남.
 - **원인**: Claude가 데스크톱 앱으로만 설치되어 있어서 Claude Code CLI가 PATH에 없음.
-- **해결 방법**: 명령어 대신 설정 파일(`~/.claude/settings.json`, `~/.claude/plugins`)과 claude.ai 계정의 플러그인 목록을 직접 확인함.
+- **해결 방법**: 점검은 설정 파일(`~/.claude/settings.json`, `~/.claude/plugins`)을 직접 읽어서 함. 플러그인 설치는 데스크톱 앱 안에 있는 claude.exe(2.1.347)를 직접 실행해서 함. (해결)
 
 ## 3. 정훈님 PC에서 `codex` 명령어가 실행되지 않음
 - **날짜**: 2026-12-18
 - **문제**: 터미널에서 `codex`를 입력하면 실행되지 않음. Node/npm도 없음.
 - **원인**: Codex가 Microsoft Store 앱으로 설치되어 `C:\Program Files\WindowsApps\OpenAI.Codex_...\app\resources\codex.exe` 안에만 있고 PATH에 등록되지 않음.
-- **해결 방법**: 앱 안의 codex.exe를 직접 실행해서 확인함 (버전 0.178.0-alpha.5, ChatGPT 계정으로 로그인됨). 터미널에서 쓰려면 PATH 등록 또는 Node.js 설치 후 `npm i -g @openai/codex`가 필요함 (미해결, 사용자 결정 대기).
+- **해결 방법**: 앱 안의 codex.exe를 직접 실행해서 확인함 (버전 0.178.0-alpha.5, ChatGPT 계정으로 로그인됨). 이후 Node.js를 설치하고 `npm install -g @openai/codex`로 Codex CLI 0.179.0을 설치해서 터미널에서 `codex`가 실행됨. (해결)
 
 ## 4. Claude Code에 Codex 플러그인이 설치되어 있지 않음
 - **날짜**: 2026-12-18
 - **문제**: Codex 플러그인을 설치했다고 생각했지만 Claude 쪽 설정, 계정 플러그인 목록, Codex 쪽 플러그인 어디에도 두 AI를 잇는 플러그인이 없음.
 - **원인**: (추정) 설치 과정이 중간에 끝났거나, 다른 PC나 다른 계정에 설치됨.
-- **해결 방법**: 미해결. Claude Code에 Codex 플러그인을 다시 설치해야 함 (사용자 결정 대기).
+- **해결 방법**: 공식 플러그인 `codex@openai-codex`(openai/codex-plugin-cc) v1.0.6을 설치함. `/codex:setup` 점검 결과 `"ready": true`. (해결)
+
+## 5. 플러그인 마켓플레이스 추가 실패 ("Command 'git' not found")
+- **날짜**: 2026-12-18
+- **문제**: `claude plugin marketplace add openai/codex-plugin-cc` 실행 시 git을 찾을 수 없다는 오류.
+- **원인**: 플러그인을 GitHub에서 git clone으로 받아오는데 PC에 Git이 설치되어 있지 않음.
+- **해결 방법**: `winget install Git.Git`로 Git 2.56.1을 설치하고 다시 실행해서 성공. (해결)
+
+## 6. 설치 직후 `node`, `codex` 명령을 인식하지 못함
+- **날짜**: 2026-12-18
+- **문제**: Node.js, Codex CLI 설치가 끝났는데 명령어가 실행되지 않음.
+- **원인**: 이미 열려 있던 터미널은 설치 전의 PATH를 그대로 씀.
+- **해결 방법**: 새 터미널을 열거나 PATH를 다시 불러오면 됨. (해결)
+
+## 7. 플러그인 점검 중 Node DEP0190 경고
+- **날짜**: 2026-12-18
+- **문제**: `/codex:setup` 실행 중 Node DEP0190 경고가 출력됨.
+- **원인**: 플러그인 내부 코드가 Node 최신 버전에서 바뀔 예정인 방식을 씀.
+- **해결 방법**: 동작에는 문제없어서 그대로 둠. 플러그인 업데이트 시 사라질 것으로 보임 (추정).
+
+## 참고: Claude Code 대화에서 `/codex:` 명령이 안 보일 때
+- 플러그인 설치 전에 열려 있던 대화에서는 안 보일 수 있음. 새 대화를 열거나 `/reload-plugins`를 입력.

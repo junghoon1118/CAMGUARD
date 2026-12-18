@@ -7,7 +7,8 @@
 |---|---|---|
 | 대시보드 샘플 1 (`index.html`) | 완료 | 예시 데이터 |
 | 대시보드 샘플 2 (`sample2.html`) | 완료 | 3D 지도, 방 이동, 줌 전환, 실험실. 예시 데이터 |
-| Claude–Codex 공동 문서 | 진행 중 | 이 문서들 |
+| Claude–Codex 공동 문서 | 완료 | 이 문서들 (PR #1) |
+| Codex 플러그인 설치 (정훈님 PC) | 완료 | `codex@openai-codex` v1.0.6, `/codex:setup` ready. Node.js, Git, Codex CLI 함께 설치 |
 | 정상 트래픽 수집 | 진행 중 | 정상만으로 학습하는 방식 |
 | 이상 탐지 모델 | 시작 전 | Isolation Forest와 오토인코더 비교 계획 |
 | 공격 시나리오 재현 | 시작 전 | 격리된 망에서 nmap, hping3, hydra 등 (계획) |
