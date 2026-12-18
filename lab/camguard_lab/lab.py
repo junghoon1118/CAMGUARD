@@ -8,6 +8,7 @@ import time
 import urllib.request
 
 from .attacks import ATTACKS
+from . import devices as dev
 from .detect import Detector, load_model
 from .firewall import Firewall
 from .packets import Packet
@@ -35,6 +36,8 @@ class Lab:
         self.packet_count = 0
         self.stop_event = threading.Event()
         self.last_packet_sent = 0.0
+        self.traffic = dev.Traffic(config)
+        self.started = time.time()
         self.run = {}             # 이번 실험의 시작·감지·차단 시각 (초)
         self.log_lock = threading.Lock()
         os.makedirs(LOG_DIR, exist_ok=True)
@@ -87,6 +90,33 @@ class Lab:
         out["attack"] = r.get("label")
         return out
 
+    def devices(self):
+        """3D 대시보드 장치 화면용 실제 값."""
+        c, t = self.config, self.traffic
+        cam, viewers = c["devices"]["camera"], c.get("allowed_viewers", [])
+        to_viewer, to_other = t.total("cam_to_viewer"), t.total("cam_to_other")
+        seen = t.devices_seen()
+        top = self.detector.top()
+        names = {cam: "거실 카메라", c["gateway_ip"]: "게이트웨이 (Raspberry Pi)", **{v: "내 휴대폰" for v in viewers}}
+        return {
+            "mode": "mock" if self.mock else "real",
+            "camera": {"ip": cam, "online": cam in seen, "last_seen_s": seen.get(cam),
+                       "mbps": t.rate("cam_tx"), "share_other": round(100 * to_other / (to_viewer + to_other)) if to_viewer + to_other else 0,
+                       "hourly": t.hourly("cam_tx"), "score": round(top[2], 2) if top else 0.0,
+                       "why": top[3] if top else "평소 통신"},
+            "gateway": {"ip": c["gateway_ip"], "cpu": dev.cpu_percent(), "memory": dev.memory(), "temp": dev.temperature(),
+                        "uptime_s": round(time.time() - self.started), "packets": self.packet_count,
+                        "blocked": sorted(self.firewall.blocked), "autoblock": self.autoblock,
+                        "recent": [[e[1][:8], f"{e[0]} {e[2]}".strip()] for e in self.events[-5:][::-1]]},
+            "router": {"uplink_mbps": t.rate("uplink"), "uplink_interface": c.get("uplink_interface"),
+                       "uplink_bytes": dev.interface_bytes(c.get("uplink_interface") or "eth0"),
+                       "hourly": t.hourly("uplink"), "blocked_count": len(self.firewall.blocked),
+                       "devices": [{"ip": ip, "name": names.get(ip, "알 수 없는 장치"), "last_seen_s": s} for ip, s in sorted(seen.items())]},
+            "phone": {"ip": viewers[0] if viewers else None, "online": bool(viewers) and viewers[0] in seen,
+                      "mbps": t.rate("viewer_rx"), "allowed": bool(viewers), "hourly": t.hourly("viewer_rx"),
+                      "alerts": [[e[1][:8], e[2]] for e in self.events if e[0] in ("이상 감지", "차단 규칙 적용")][-5:][::-1]},
+        }
+
     def status(self):
         top = self.detector.top()
         return {
@@ -108,6 +138,7 @@ class Lab:
         if self.firewall.is_blocked(pkt.src) or self.firewall.is_blocked(pkt.dst):
             pkt.dropped = True
         self.packet_count += 1
+        self.traffic.add(pkt)
         for alert in self.detector.feed(pkt):
             self.on_alert(alert)
         # 평소 영상 패킷은 1초에 2개만 화면으로 보낸다 (그 밖의 패킷은 모두)

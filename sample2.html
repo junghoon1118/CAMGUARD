@@ -1164,17 +1164,23 @@ const mineButton = () => state === 'blocked' ? '<button class="act" data-mine>�
 const stats = rows => `<div class="stats">${rows.map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 const card = (title, body) => `<div class="card"><h3>${title}</h3>${body}</div>`;
 const graph = title => card(title, '<div class="big" id="speed"></div><svg class="spark" viewBox="0 0 590 160" preserveAspectRatio="none" aria-hidden="true"><polyline id="line"/></svg><div class="axis"><span>30초 전</span><span>지금</span></div>');
-const bars = (values, evilLast) => `<div class="bars">${values.map((v, i) => `<i class="${evilLast && i === values.length - 1 ? 'evil' : ''}" style="--h:${v}%"></i>`).join('')}</div><div class="axis"><span>12시간 전</span><span>지금</span></div><p>예시 값입니다.</p>`;
+const bars = (values, evilLast, note = '예시 값입니다.') => `<div class="bars">${values.map((v, i) => `<i class="${evilLast && i === values.length - 1 ? 'evil' : ''}" style="--h:${v}%"></i>`).join('')}</div><div class="axis"><span>12시간 전</span><span>지금</span></div><p>${note}</p>`;
+/* 실제 값: Pi 주소로 열면 /api/devices 값으로 장치 화면을 채운다 (없으면 예시 값) */
+let real = null;
+const pct = list => { const m = Math.max(1, ...list); return list.map(v => Math.round(88 * v / m)); };
+const kb = b => b >= 1e9 ? (b / 1e9).toFixed(1) + 'GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + 'MB' : Math.round(b / 1e3) + 'KB';
+const realBars = list => bars(pct(list), false, `실제 값 · 최근 12시간 합계 ${kb(list.reduce((a, b) => a + b, 0))}`);
+const val = (v, unit = '') => v == null ? '-' : v + unit;
 const ring = (percent, text, name) => `<div class="ring"><div><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" stroke="#e3e9ed"/><circle class="val" cx="50" cy="50" r="43" stroke="#0b7a86" stroke-linecap="round" pathLength="100" stroke-dasharray="${percent} 100"/></svg><b>${text}</b></div>${name}</div>`;
 const share = () => {
-  const evil = state === 'leaking' || state === 'allowed' ? current.share : 0;
+  const evil = real ? real.camera.share_other : state === 'leaking' || state === 'allowed' ? current.share : 0;
   return card('지금 보내는 상대', `<div class="donut"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="base" cx="50" cy="50" r="40"/><circle class="part" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${100 - evil} 100"/><circle class="part evil" cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="${evil} 100" stroke-dashoffset="${evil - 100}"/></svg><ul><li>내 휴대폰 ${100 - evil}%</li><li class="evil">낯선 서버 ${evil}%</li></ul></div>`);
 };
 const measures = () => state === 'normal'
   ? [['보내는 속도', `${viewing ? scenarios[viewing].rate : .4} Mbps`], ['상대', '허용한 내 휴대폰'], ['이상 점수', '0.38 (기준 0.60)']]
   : current.rows ? [...current.rows, ['판정', state === 'leaking' ? '분석 중' : state === 'blocked' ? '차단' : '허용함']]
   : [['보내는 속도', `${current.rate} Mbps (평소 0.2~0.8)`], ['송신 ÷ 수신', `${current.ratio} (평소 8~20배)`], ['이상 점수', state === 'leaking' ? '분석 중' : `${current.score} (기준 0.60)`]];
-const verdict = () => card('판정 근거', table(measures()));
+const verdict = () => card('판정 근거', table(real ? [['보내는 속도', `${real.camera.mbps} Mbps`], ['낯선 곳으로 보낸 비율', `${real.camera.share_other}% (최근 1분)`], ['이상 점수', `${real.camera.score.toFixed(2)} (기준 0.60)`], ['근거', real.camera.why]] : measures()));
 const blockList = () => card('차단한 연결', table([
   ...(blockedOld.on ? [[blockedOld.address, '<button data-release>해제</button>']] : []),
   ...(state === 'blocked' ? [[EVIL, '방금']] : []),
@@ -1188,20 +1194,33 @@ const pipeline = () => {
 
 const pages = {
   camera: () => `<h2>거실 카메라</h2><p>영상 내용은 보지 않고 통신 정보만 분석합니다.</p>
-    ${stats([['상태', '연결됨'], ['기기', 'ESP32-CAM'], ['IP', '192.168.50.x'], ['네트워크', '카메라 전용 Wi-Fi']])}
+    ${stats([['상태', real ? (real.camera.online ? '연결됨' : '응답 없음') : '연결됨'], ['기기', 'ESP32-CAM'], ['IP', real ? real.camera.ip : '192.168.50.x'], ['네트워크', '카메라 전용 Wi-Fi']])}
     ${graph('카메라가 보내는 양')}${share()}${verdict()}
-    ${card('시간대별 보낸 양', bars([22, 24, 20, 31, 45, 38, 27, 25, 33, 41, 29, state === 'normal' ? 26 : Math.round(current.rate * 30)], state !== 'normal'))}`,
+    ${card('시간대별 보낸 양', real ? realBars(real.camera.hourly) : bars([22, 24, 20, 31, 45, 38, 27, 25, 33, 41, 29, state === 'normal' ? 26 : Math.round(current.rate * 30)], state !== 'normal'))}`,
   gateway: () => `<h2>게이트웨이</h2><p>카메라의 모든 통신이 여기를 지나갑니다.</p>
-    <div class="rings">${ring(23, '23%', 'CPU')}${ring(28, '1.1GB', '메모리 4GB 중')}${ring(52, '52℃', '온도')}</div>
+    ${real ? (g => `<div class="rings">${ring(g.cpu ?? 0, val(g.cpu, '%'), 'CPU')}${ring(g.memory?.percent ?? 0, g.memory ? g.memory.used_gb + 'GB' : '-', g.memory ? `메모리 ${g.memory.total_gb}GB 중` : '메모리')}${ring(Math.min(100, g.temp ?? 0), val(g.temp, '℃'), '온도')}</div>
+    ${pipeline()}
+    ${card('차단한 연결', table(g.blocked.length ? g.blocked.map(ip => [ip, `<button data-live-unblock="${ip}">해제</button>`]) : [['없음', '']]))}
+    ${card('최근 기록', table(g.recent.length ? g.recent : [['-', '아직 기록 없음']]))}
+    ${card('프로그램 상태', table([['탐지 프로그램', '실행 중'], ['차단 규칙', `${g.blocked.length}건`], ['자동 차단', g.autoblock ? '켜짐' : '꺼짐'], ['지금까지 본 패킷', g.packets.toLocaleString() + '개'], ['영상 저장', '하지 않음']]))}`)(real.gateway)
+    : `<div class="rings">${ring(23, '23%', 'CPU')}${ring(28, '1.1GB', '메모리 4GB 중')}${ring(52, '52℃', '온도')}</div>
     ${pipeline()}${blockList()}
     ${card('최근 기록', table(records.slice(0, 5)))}
-    ${card('프로그램 상태', table([['탐지 프로그램', '실행 중'], ['차단 규칙', (blockedOld.on ? 1 : 0) + (state === 'blocked' ? 1 : 0) + '건'], ['영상 저장', '하지 않음']]))}`,
-  router: () => `<h2>공유기</h2><p>게이트웨이를 통과한 통신만 인터넷으로 나갑니다.</p>
+    ${card('프로그램 상태', table([['탐지 프로그램', '실행 중'], ['차단 규칙', (blockedOld.on ? 1 : 0) + (state === 'blocked' ? 1 : 0) + '건'], ['영상 저장', '하지 않음']]))}`}`,
+  router: () => real ? (rt => `<h2>공유기</h2><p>게이트웨이를 통과한 통신만 인터넷으로 나갑니다.</p>
+    ${stats([['게이트웨이에 연결된 장치', `${rt.devices.length}대`], ['인터넷으로 나가는 양', `${rt.uplink_mbps} Mbps`], ['게이트웨이', '유선 연결'], ['막힌 연결', rt.blocked_count ? `${rt.blocked_count}건` : '없음']])}
+    ${graph('카메라에서 올라오는 양')}
+    ${card('최근 5분 동안 본 장치', table(rt.devices.length ? rt.devices.map(d => [`${d.name}<br><small>${d.ip}</small>`, d.last_seen_s < 5 ? '지금' : `${d.last_seen_s}초 전`]) : [['없음', '']]))}
+    ${card('시간대별 인터넷으로 나간 양', realBars(rt.hourly))}`)(real.router) : `<h2>공유기</h2><p>게이트웨이를 통과한 통신만 인터넷으로 나갑니다.</p>
     ${stats([['연결된 장치', '2대'], ['인터넷', '연결됨'], ['게이트웨이', '유선 연결'], ['막힌 연결', state === 'blocked' ? '1건 발생' : '새 차단 없음']])}
     ${graph('카메라에서 올라오는 양')}
     ${card('연결된 장치', table([['게이트웨이 (Raspberry Pi 4)', '유선'], ['내 휴대폰', '192.168.0.12']]))}
     ${card('시간대별 통과한 양', bars([48, 52, 40, 36, 58, 71, 64, 55, 60, 82, 66, 57], false))}`,
-  phone: () => `<h2>내 휴대폰</h2><p>허용한 상대라서 영상이 그대로 전달됩니다.</p>
+  phone: () => real ? (ph => `<h2>내 휴대폰</h2><p>허용한 상대라서 영상이 그대로 전달됩니다.</p>
+    ${stats([['IP', val(ph.ip)], ['상태', ph.online ? (ph.mbps > 0.05 ? '영상 받는 중' : '연결됨') : '연결 없음'], ['허용 목록', ph.allowed ? '등록됨' : '등록 안 됨'], ['새 알림', ph.alerts.length ? `${ph.alerts.length}건` : '없음']])}
+    ${graph('받는 영상 양')}
+    ${card('알림 내역', table(ph.alerts.length ? ph.alerts : [['-', '알림 없음']]))}
+    ${card('시간대별 시청', realBars(ph.hourly))}`)(real.phone) : `<h2>내 휴대폰</h2><p>허용한 상대라서 영상이 그대로 전달됩니다.</p>
     ${stats([['IP', '192.168.0.12'], ['상태', '영상 받는 중'], ['허용 목록', '등록됨'], ['새 알림', state === 'normal' ? '없음' : '1건']])}
     ${state === 'blocked' ? card('알림', `<p>낯선 서버로 가는 전송을 막았어요. 직접 한 일이라면 알려 주세요.</p>${mineButton()}`) : ''}
     ${graph('지금 상황')}
@@ -1713,6 +1732,15 @@ document.addEventListener('click', e => {
   if (t.dataset.live === 'reset') return liveCall('/api/reset');
 });
 connectLive();
+// 장치 화면용 실제 값 (Pi 주소로 열었을 때만). 2초마다 새로 받는다
+if (gatewayUrl !== null) setInterval(async () => {
+  try {
+    const r = await fetch(gatewayUrl + '/api/devices');
+    if (!r.ok) throw 0;
+    real = await r.json();
+    if (['camera', 'gateway', 'router', 'phone'].includes(selected)) render();
+  } catch { real = null; }
+}, 2000);
 
 /* 실제 실험 녹화 영상: videos/<재생 번호>.mp4 를 넣으면 시나리오의 '녹화 영상'에서 재생된다
    (예: 영상 소량 유출 → videos/D2.mp4). 파일이 없으면 넣는 방법을 안내한다. */
@@ -1790,7 +1818,7 @@ canvas.addEventListener('wheel', e => {
 setInterval(() => {
   const high = state === 'leaking' || state === 'allowed';
   const resting = current.pulse && ++tick % 6 > 1; // 비컨은 띄엄띄엄 보낸다
-  const rate = high ? (resting ? .4 : current.rate) : viewing ? scenarios[viewing].rate : .4;
+  const rate = real ? real.camera.mbps : high ? (resting ? .4 : current.rate) : viewing ? scenarios[viewing].rate : .4;
   samples.push(rate + (Math.random() - .5) * (rate > 1 ? .4 : .14));
   samples.shift();
   drawSpark();

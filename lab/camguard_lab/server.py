@@ -38,6 +38,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/api/status":
             return self._json(self.lab.status())
+        if self.path == "/api/devices":
+            return self._json(self.lab.devices())
         if self.path == "/api/log":
             return self._json(self.lab.read_log())
         if self.path == "/api/stream":
