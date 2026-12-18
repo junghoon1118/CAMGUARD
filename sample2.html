@@ -227,6 +227,19 @@ body.room #close{display:none}
 
 /* 실험실 */
 body.lab .side{display:none}
+/* 장치 화면: 이전/다음 버튼을 아래쪽 가운데에 작게 모아 3D 장면을 가리지 않게 한다 */
+@media(min-width:721px){
+  .side{top:auto;bottom:22px;gap:8px;padding:5px;box-shadow:0 8px 20px #10202c26}
+  .side i{width:34px;height:34px}
+  .side i::after{display:none}
+  .side svg{width:18px;height:18px}
+  .side span{font-size:13px;line-height:1.2}
+  .side small{font-size:10.5px}
+  #prev{left:auto;right:calc(50vw + 253px);padding-right:14px}
+  #next{right:auto;left:calc(50vw - 237px);padding-left:14px}
+  #toHome:hover,.side:hover,.side:focus-visible{transform:translateY(-2px)}
+  body.room #hint{display:none}
+}
 #find{width:100%;font:inherit;padding:10px 12px;border:1px solid #1b2a3533;border-radius:12px;background:#fff;color:inherit}
 #find:focus-visible{outline:3px solid var(--flow);outline-offset:1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
