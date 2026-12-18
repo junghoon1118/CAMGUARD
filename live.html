@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAM GUARD · 실시간 탐지 화면</title>
+<style>
+:root{--ink:#1b2a35;--soft:#5a6b77;--line:#1b2a3517;--flow:#0b7a86;--alarm:#c93a17;--warn:#b7791f;--bg:#eef1f3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 "Segoe UI","Malgun Gothic",system-ui,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--flow);outline-offset:2px}
+.mono{font-family:ui-monospace,Consolas,"D2Coding",monospace}
+
+.top{display:flex;align-items:center;gap:14px;padding:12px 22px;background:var(--ink);color:#fff}
+.top h1{font-size:16px}
+.top h1 small{font-weight:400;opacity:.7;margin-left:8px}
+.pill{border-radius:999px;padding:2px 12px;font-size:12.5px;font-weight:700;background:#ffffff26}
+.pill.on{background:#16a7b4}
+.pill.mock{background:#b7791f}
+.pill.off{background:#c93a17}
+#clock{margin-left:auto;font-size:20px;font-weight:700;letter-spacing:.02em}
+.top a{color:#fff;opacity:.8;font-size:13px}
+
+.kpis{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:12px;padding:14px 14px 0}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.kpi span{display:block;font-size:12px;color:var(--soft)}
+.kpi b{display:block;font-size:24px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi small{display:block;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+.kpi.bad b{color:var(--alarm)}
+.kpi.ok b{color:var(--flow)}
+
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr) 360px;gap:12px;padding:12px 14px 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card+.card{margin-top:12px}
+h2{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+h2 small{font-weight:400;color:var(--soft);font-size:12px}
+p.soft{color:var(--soft);font-size:12.5px;word-break:keep-all}
+
+.btns{display:flex;flex-direction:column;gap:6px}
+.btns button{border:1px solid #c93a1755;background:#fff;color:var(--alarm);border-radius:9px;padding:8px 12px;text-align:left;font-weight:700}
+.btns button:hover{background:var(--alarm);color:#fff}
+.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.row button{flex:1;border:1px solid #1b2a3530;background:#fff;border-radius:9px;padding:7px 10px}
+.row button:hover{background:var(--ink);color:#fff}
+.row button[aria-pressed=true]{background:var(--flow);border-color:var(--flow);color:#fff}
+.row button[aria-pressed=false]{color:var(--alarm);border-color:#c93a1755}
+#err{color:var(--alarm);font-size:12.5px;margin-top:6px}
+.blocked{list-style:none;font-size:13px}
+.blocked li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.blocked button{border:1px solid #1b2a3540;background:#fff;border-radius:6px;padding:2px 10px;font-size:12px}
+.rules{font-size:12px;background:var(--ink);color:#d8f6f8;border-radius:9px;padding:9px 11px;white-space:pre-wrap;word-break:break-all;margin-top:8px;min-height:40px}
+
+canvas{width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--soft);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th{font:600 11.5px "Segoe UI","Malgun Gothic",sans-serif;color:var(--soft);text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+td{padding:3px 6px;border-bottom:1px solid #1b2a350d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.atk td{color:var(--alarm)}
+tr.drop td{color:#9aa7b0;text-decoration:line-through}
+tr.drop td:last-child{text-decoration:none;color:var(--flow);font-weight:700}
+td.v{font-family:"Segoe UI","Malgun Gothic",sans-serif;font-weight:700}
+
+.log{list-style:none;font-size:12.5px;max-height:430px;overflow:auto}
+.log li{display:grid;grid-template-columns:92px 62px 1fr;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.log time{color:var(--soft);font-size:11.5px}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:0 8px;text-align:center;background:#1b2a3512}
+.tag.attack{background:#c93a171a;color:var(--alarm)}
+.tag.alert{background:var(--alarm);color:#fff}
+.tag.block{background:var(--flow);color:#fff}
+.tag.unblock,.tag.reset{background:#1b2a3512}
+.tag.packet{background:#b7791f1f;color:var(--warn)}
+.log li span{word-break:break-all}
+
+#offline{position:fixed;inset:0;background:#10202cd9;display:none;place-items:center;z-index:10;color:#fff;text-align:center;padding:20px}
+#offline.on{display:grid}
+#offline div{max-width:560px;background:#1b2a35;border-radius:18px;padding:28px 30px}
+#offline h2{display:block;font-size:20px;margin-bottom:10px}
+#offline p{color:#c6d3db;word-break:keep-all;margin-top:6px}
+#offline code{background:#ffffff1f;border-radius:6px;padding:2px 8px}
+
+@media(max-width:1200px){.wrap{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>CAM GUARD<small>실시간 탐지 화면</small></h1>
+  <span class="pill" id="conn">연결 중…</span>
+  <a href="sample2.html">3D 대시보드</a>
+  <span id="clock" class="mono">--:--:--</span>
+</div>
+
+<!-- 이번 실험의 핵심 시각 -->
+<section class="kpis">
+  <div class="kpi"><span>실험</span><b id="kAttack">대기 중</b><small id="kState">공격 버튼을 누르면 시작합니다</small></div>
+  <div class="kpi"><span>공격 시작</span><b class="mono" id="kStart">-</b><small>&nbsp;</small></div>
+  <div class="kpi" id="kDetectBox"><span>이상 감지</span><b class="mono" id="kDetect">-</b><small id="kToDetect">&nbsp;</small></div>
+  <div class="kpi" id="kBlockBox"><span>차단 적용</span><b class="mono" id="kBlock">-</b><small id="kToBlock">&nbsp;</small></div>
+  <div class="kpi" id="kScoreBox"><span>지금 이상 점수</span><b id="kScore">0.00</b><small id="kWhy">기준 0.60</small></div>
+</section>
+
+<div class="wrap">
+  <aside>
+    <div class="card">
+      <h2>실험 실행</h2>
+      <p class="soft">우리 실험망의 우리 장비만 대상으로 공격 패턴을 재생합니다.</p>
+      <div class="btns" id="attacks" style="margin-top:8px"></div>
+      <div class="row">
+        <button id="stop">공격 중지</button>
+        <button id="auto" aria-pressed="true">자동 차단 켜짐</button>
+      </div>
+      <div class="row"><button id="reset">초기화</button></div>
+      <div id="err"></div>
+    </div>
+    <div class="card">
+      <h2>차단한 주소</h2>
+      <ul class="blocked" id="blocked"></ul>
+      <h2 style="margin-top:12px">적용한 방화벽 규칙</h2>
+      <div class="rules mono" id="rules">없음</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="card">
+      <h2>초당 패킷 <small>게이트웨이가 본 실제 패킷 · 최근 60초</small></h2>
+      <canvas id="pps" width="1200" height="220"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--flow)"></i>허용한 통신 (카메라 ↔ 내 휴대폰)</span>
+        <span><i style="background:var(--alarm)"></i>그 밖의 통신</span>
+        <span><i style="background:#9aa7b0"></i>차단된 패킷</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>패킷 <small id="pktCount">0개 받음</small></h2>
+      <table class="mono">
+        <colgroup><col style="width:108px"><col style="width:128px"><col style="width:128px"><col style="width:54px"><col style="width:58px"><col style="width:58px"><col><col style="width:50px"></colgroup>
+        <thead><tr><th>시각</th><th>출발</th><th>도착</th><th>종류</th><th>포트</th><th>크기</th><th>내용</th><th>판정</th></tr></thead>
+        <tbody id="pkts"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <aside>
+    <div class="card">
+      <h2>이상 점수 <small>기준선 0.60</small></h2>
+      <canvas id="score" width="700" height="200"></canvas>
+    </div>
+    <div class="card">
+      <h2>실시간 기록 <small><a href="#" id="dl">기록 내려받기</a></small></h2>
+      <ul class="log mono" id="log"></ul>
+    </div>
+  </aside>
+</div>
+
+<div id="offline"><div>
+  <h2>게이트웨이에 연결되지 않았습니다</h2>
+  <p>라즈베리파이에서 실험실 서버를 켠 뒤 그 주소로 이 화면을 여세요.</p>
+  <p><code>sudo python3 -m camguard_lab.server --config config.json</code></p>
+  <p>브라우저 주소: <code>http://192.168.50.1:8000/live.html</code></p>
+  <p>PC에서 하드웨어 없이 보려면: <code>python -m camguard_lab.server --mock</code> 후 <code>http://localhost:8000/live.html</code></p>
+  <p style="opacity:.7">3초마다 다시 연결을 시도합니다.</p>
+</div></div>
+
+<script>
+/* 이 화면은 예시 값을 만들지 않는다. 게이트웨이 서버가 보내는 실제 이벤트만 보여 준다.
+   다른 주소의 게이트웨이: live.html?gateway=http://192.168.50.1:8000 */
+const $ = id => document.getElementById(id);
+const BASE = new URLSearchParams(location.search).get('gateway') || '';
+const S = {status:null, packets:0, rows:[], buckets:[], scores:[], threshold:.6, measure:{}};
+const SEC = () => Math.floor(Date.now() / 1000);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
+
+setInterval(() => { const d = new Date(); $('clock').textContent = d.toTimeString().slice(0, 8); }, 250);
+
+/* ---------- 실시간 기록 ---------- */
+const TAG = {attack:'공격', alert:'감지', block:'차단', unblock:'해제', reset:'초기화', autoblock:'설정', log:'시스템', packet:'패킷', measure:'측정'};
+function logLine(e) {
+  let text = '';
+  if (e.type === 'attack') text = e.state === 'start' ? `${e.label} 시작` : e.state === 'end' ? `${e.name} 끝 (보낸 횟수 ${e.sent})` : `${e.name} 중지`;
+  else if (e.type === 'alert') text = `${e.ip} · ${e.why} · 점수 ${e.score}`;
+  else if (e.type === 'block') text = `${e.ip} 차단`;
+  else if (e.type === 'unblock') text = `${e.ip} 차단 해제`;
+  else if (e.type === 'reset') text = '초기화';
+  else if (e.type === 'autoblock') text = `자동 차단 ${e.on ? '켜짐' : '꺼짐'}`;
+  else if (e.type === 'log') text = e.text;
+  else if (e.type === 'packet') text = `${e.src} → ${e.dst}:${e.dport} ${e.size}B${e.note ? ' ' + e.note : ''}${e.dropped ? ' (차단됨)' : ''}`;
+  else return;
+  const li = document.createElement('li');
+  li.innerHTML = `<time>${esc(e.time)}</time><b class="tag ${e.type === 'attack' && e.state === 'start' ? 'attack' : e.type}">${TAG[e.type] || e.type}</b><span>${esc(text)}</span>`;
+  $('log').prepend(li);
+  while ($('log').children.length > 300) $('log').lastChild.remove();
+}
+
+/* ---------- 상태 그리기 ---------- */
+function paintStatus() {
+  const st = S.status; if (!st) return;
+  $('conn').textContent = st.mode === 'mock' ? '모의 모드 (가짜 패킷)' : '게이트웨이 실시간';
+  $('conn').className = 'pill ' + (st.mode === 'mock' ? 'mock' : 'on');
+  $('attacks').innerHTML = st.attacks.map(a => `<button data-attack="${a.name}">${esc(a.label)}</button>`).join('');
+  $('auto').setAttribute('aria-pressed', st.autoblock);
+  $('auto').textContent = `자동 차단 ${st.autoblock ? '켜짐' : '꺼짐'}`;
+  $('blocked').innerHTML = st.blocked.length ? st.blocked.map(ip => `<li><span class="mono">${esc(ip)}</span><button data-unblock="${esc(ip)}">해제</button></li>`).join('') : '<li><span>없음</span></li>';
+  $('rules').textContent = st.rules?.length ? st.rules.join('\n') : '없음';
+  S.threshold = st.threshold;
+  paintMeasure(st.measure || {});
+}
+function paintMeasure(m) {
+  S.measure = m;
+  $('kAttack').textContent = m.attack || (S.status?.attack ? S.status.attack : '대기 중');
+  $('kStart').textContent = m.start || '-';
+  $('kDetect').textContent = m.detect || '-';
+  $('kBlock').textContent = m.block || '-';
+  $('kToDetect').textContent = m.to_detect != null ? `시작 후 ${m.to_detect}초` : m.start ? '탐지 중…' : '\u00a0';
+  $('kToBlock').textContent = m.to_block != null ? `감지 후 ${(m.to_block * 1000).toFixed(0)}ms` : m.detect && !S.status?.autoblock ? '자동 차단 꺼짐' : '\u00a0';
+  $('kDetectBox').className = 'kpi' + (m.detect ? ' bad' : '');
+  $('kBlockBox').className = 'kpi' + (m.block ? ' ok' : '');
+  $('kState').textContent = m.block ? '차단 완료' : m.detect ? '이상 감지됨' : m.start ? '공격 진행 중' : '공격 버튼을 누르면 시작합니다';
+}
+
+/* ---------- 패킷과 그래프 ---------- */
+function bucket() {
+  const s = SEC();
+  let b = S.buckets[S.buckets.length - 1];
+  if (!b || b.s !== s) { b = {s, ok:0, other:0, drop:0}; S.buckets.push(b); if (S.buckets.length > 60) S.buckets.shift(); }
+  return b;
+}
+function onPacket(e) {
+  S.packets++;
+  const b = bucket();
+  if (e.dropped) b.drop++; else if (e.normal) b.ok++; else b.other++;
+  S.rows.unshift(e);
+  if (S.rows.length > 18) S.rows.length = 18;
+}
+function paintPackets() {
+  $('pkts').innerHTML = S.rows.map(e => `<tr class="${e.dropped ? 'drop' : e.normal ? '' : 'atk'}"><td>${esc(e.time)}</td><td>${esc(e.src)}</td><td>${esc(e.dst)}</td><td>${esc(e.proto)}</td><td>${e.dport}</td><td>${e.size}</td><td>${esc(e.note || (e.flags === 'S' ? '새 연결(SYN)' : ''))}</td><td class="v">${e.dropped ? '차단' : e.normal ? '허용' : '확인'}</td></tr>`).join('');
+  $('pktCount').textContent = `${S.packets.toLocaleString()}개 받음 (화면에는 일부만)`;
+}
+function drawPps() {
+  const c = $('pps'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  bucket();
+  const max = Math.max(10, ...S.buckets.map(b => b.ok + b.other + b.drop)) * 1.15, bw = W / 60;
+  g.strokeStyle = '#1b2a3512';
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, H * i / 4); g.lineTo(W, H * i / 4); g.stroke(); }
+  S.buckets.forEach((b, i) => {
+    const x = (60 - S.buckets.length + i) * bw;
+    let y = H;
+    for (const [v, color] of [[b.ok, '#0b7a86'], [b.other, '#c93a17'], [b.drop, '#9aa7b0']]) {
+      const h = (H - 24) * v / max; y -= h;
+      g.fillStyle = color; g.fillRect(x + 1, y, bw - 2, h);
+    }
+  });
+  g.fillStyle = '#5a6b77'; g.font = '22px Segoe UI, Malgun Gothic';
+  g.fillText(`최대 ${Math.round(max / 1.15)}개/초`, 8, 24);
+}
+function drawScore() {
+  const c = $('score'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const y = v => H - 10 - (H - 20) * Math.min(1, v);
+  g.strokeStyle = '#1b2a3540'; g.setLineDash([8, 6]); g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0, y(S.threshold)); g.lineTo(W, y(S.threshold)); g.stroke(); g.setLineDash([]);
+  g.lineWidth = 4; g.beginPath();
+  S.scores.forEach((v, i) => { const x = W - (S.scores.length - 1 - i) * (W / 119); i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); });
+  g.strokeStyle = (S.scores.at(-1) ?? 0) >= S.threshold ? '#c93a17' : '#0b7a86'; g.stroke();
+  g.fillStyle = '#5a6b77'; g.font = '20px Segoe UI, Malgun Gothic';
+  g.fillText('1.0', 6, 24); g.fillText('0', 6, H - 12);
+}
+setInterval(() => { paintPackets(); drawPps(); drawScore(); }, 300);
+
+/* ---------- 연결 ---------- */
+let stream = null;
+function connect() {
+  stream?.close();
+  stream = new EventSource(BASE + '/api/stream');
+  stream.onopen = () => $('offline').classList.remove('on');
+  stream.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.type === 'status') { S.status = e; paintStatus(); loadHistory(); return; }
+    if (e.type === 'packet') { onPacket(e); return; }   // 패킷은 표에만, 기록에는 사건만
+    if (e.type === 'score') {
+      S.scores.push(e.score); if (S.scores.length > 120) S.scores.shift();
+      $('kScore').textContent = e.score.toFixed(2);
+      $('kScoreBox').className = 'kpi' + (e.score >= e.threshold ? ' bad' : '');
+      $('kWhy').textContent = `기준 ${e.threshold.toFixed(2)} · ${e.why}${e.ip ? ' · ' + e.ip : ''}`;
+      return;
+    }
+    if (e.type === 'measure') { paintMeasure(e); return; }
+    logLine(e);
+    refresh();
+  };
+  stream.onerror = () => {
+    $('conn').textContent = '연결 끊김'; $('conn').className = 'pill off';
+    if (!S.status) $('offline').classList.add('on');
+    stream.close(); setTimeout(connect, 3000);
+  };
+}
+let loaded = false;
+async function loadHistory() {   // 화면을 늦게 열어도 오늘 기록을 먼저 채운다
+  if (loaded) return; loaded = true;
+  try { (await (await fetch(BASE + '/api/log')).json()).forEach(e => e.type !== 'packet' && logLine(e)); } catch {}
+}
+async function refresh() {
+  try { S.status = await (await fetch(BASE + '/api/status')).json(); paintStatus(); } catch {}
+}
+async function call(path, body = {}) {
+  $('err').textContent = '';
+  try {
+    const r = await fetch(BASE + path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) $('err').textContent = d.error || '요청 실패'; else { S.status = d; paintStatus(); }
+  } catch { $('err').textContent = '게이트웨이에 연결할 수 없습니다.'; }
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-attack]'); if (a) return call('/api/attack/start', {name:a.dataset.attack});
+  const u = e.target.closest('[data-unblock]'); if (u) return call('/api/unblock', {ip:u.dataset.unblock});
+});
+$('stop').onclick = () => call('/api/attack/stop');
+$('auto').onclick = () => call('/api/autoblock', {on:!S.status?.autoblock});
+$('reset').onclick = () => { S.rows = []; S.buckets = []; call('/api/reset'); };
+$('dl').onclick = async e => {
+  e.preventDefault();
+  const data = await (await fetch(BASE + '/api/log')).json();
+  const blob = new Blob([data.map(x => JSON.stringify(x)).join('\n')], {type:'application/json'});
+  const link = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:`camguard-log-${new Date().toISOString().slice(0, 10)}.jsonl`});
+  link.click();
+};
+if (location.protocol === 'file:' && !BASE) $('offline').classList.add('on');
+else connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "_설명": "실험실 설정. config.json으로 복사해서 쓴다. 대상은 192.168.50.0/24 안의 우리 장비만 가능하다(코드에서 강제).",
+  "gateway_ip": "192.168.50.1",
+  "devices": {
+    "camera": "192.168.50.192"
+  },
+  "allowlist": ["192.168.50.1", "192.168.50.192"],
+  "allowed_viewers": ["192.168.50.20"],
+  "agents": {
+    "outside": "http://192.168.0.50:8100",
+    "inside": "http://192.168.50.30:8100"
+  },
+  "sink": {"ip": "192.168.0.50", "port": 9100},
+  "capture_interface": "wlan0",
+  "firewall": "iptables",
+  "threshold": 0.6,
+  "model_path": null,
+  "attacks": {
+    "slow_scan":  {"interval_s": 2.0, "ports": [21, 22, 23, 53, 80, 81, 443, 554, 1883, 3000, 5000, 8000, 8080, 8081, 8443, 8554, 8888, 9000, 9100, 10000]},
+    "slow_login": {"interval_s": 4.0, "attempts": 15, "port": 80, "path": "/"},
+    "trickle":    {"interval_s": 1.0, "chunk_bytes": 512, "duration_s": 120}
+  }
+}

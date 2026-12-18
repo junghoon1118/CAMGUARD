@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAM GUARD · 공격 시나리오 실험실</title>
+<style>
+:root{--ink:#1b2a35;--soft:#5a6b77;--line:#1b2a3517;--flow:#0b7a86;--alarm:#c93a17;--warn:#b7791f;--bg:#eef1f3;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 "Segoe UI","Malgun Gothic",system-ui,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--flow);outline-offset:2px}
+a{color:var(--flow)}
+
+.top{display:flex;align-items:center;gap:16px;padding:14px 22px;background:var(--ink);color:#fff}
+.top h1{font-size:16px;letter-spacing:.02em}
+.top h1 small{font-weight:400;opacity:.7;margin-left:8px}
+.top .note{margin-left:auto;font-size:12.5px;background:#ffffff1f;border-radius:999px;padding:3px 12px}
+.top a{color:#fff;opacity:.85;font-size:13px}
+
+.wrap{display:grid;grid-template-columns:290px minmax(0,1fr) 330px;gap:14px;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card+.card{margin-top:14px}
+h2{font-size:15px;margin-bottom:8px}
+h3{font-size:13px;margin:12px 0 6px;color:var(--soft);font-weight:600}
+p.soft{color:var(--soft);font-size:13px;word-break:keep-all}
+
+/* 시나리오 목록 */
+.sc{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}
+.sc:hover{border-color:var(--ink)}
+.sc[aria-pressed=true]{border-color:var(--alarm);box-shadow:0 0 0 2px #c93a1722}
+.sc b{display:block;font-size:14px}
+.sc span{display:block;font-size:12px;color:var(--soft);word-break:keep-all}
+.sc i{font-style:normal;font-size:11px;font-weight:700;color:var(--alarm);background:#c93a1714;border-radius:999px;padding:1px 8px;margin-right:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ctrl button{border:1px solid #1b2a3530;background:#fff;border-radius:8px;padding:7px 12px}
+.ctrl button.main{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700;flex:1}
+.ctrl button.main:hover{background:var(--flow)}
+.ctrl button[aria-pressed=true]{background:var(--flow);color:#fff;border-color:var(--flow)}
+.ctrl button[aria-pressed=false].toggle{background:#fff;color:var(--alarm);border-color:#c93a1755}
+
+/* 단계 */
+.phases{display:flex;gap:6px;margin-bottom:10px}
+.ph{flex:1;min-width:0;border-radius:10px;padding:7px 9px;background:#1b2a350a;border:1px solid transparent}
+.ph b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph span{display:block;font-size:11px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph.now{background:#c93a1712;border-color:#c93a1755}
+.ph.now b{color:var(--alarm)}
+.ph.done{background:#1b2a3512}
+.ph.harm{background:#c93a17;color:#fff}.ph.harm span{color:#ffe3da}
+.ph.stop{background:#0b7a8614;border-color:#0b7a8655}.ph.stop b{color:var(--flow)}
+.ph.skip{opacity:.45;text-decoration:line-through}
+#phaseText{font-size:13px;color:var(--soft);margin:-2px 0 8px;min-height:20px;word-break:keep-all}
+#phaseText b{color:var(--ink)}
+
+/* 구성도 */
+#map{width:100%;height:auto;display:block;background:linear-gradient(90deg,#1b2a350c 0 47%,#0b7a860a 47%);border-radius:12px}
+#map .zone{font-size:12px;font-weight:700;fill:var(--soft);letter-spacing:.1em}
+#map .link{stroke:#1b2a3533;stroke-width:3;fill:none}
+#map .node rect{fill:#fff;stroke:#1b2a3540;stroke-width:1.5}
+#map .node.ext rect{fill:#fff7f4;stroke:#c93a1766}
+#map .node.hot rect{stroke:var(--alarm);stroke-width:3;fill:#ffe9e2}
+#map .node.ok rect{stroke:var(--flow);stroke-width:3}
+#map .node.cut rect{stroke:var(--flow);stroke-width:3;stroke-dasharray:5 4}
+#map .node text{font-size:15px;font-weight:700;fill:var(--ink);text-anchor:middle}
+#map .node text.ip{font-size:12px;font-weight:400;fill:var(--soft)}
+#map .node text.st{font-size:12px;font-weight:700;fill:var(--alarm)}
+#map .wall{fill:none;stroke:var(--flow);stroke-width:4;opacity:0;transition:opacity .4s}
+#map .wall.on{opacity:1}
+#map .x{fill:var(--alarm)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--soft);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* 패킷 표 */
+.tablebox{margin-top:14px}
+table{width:100%;border-collapse:collapse;font:12px/1.45 ui-monospace,Consolas,"D2Coding",monospace;table-layout:fixed}
+th{font:600 11.5px "Segoe UI","Malgun Gothic",sans-serif;color:var(--soft);text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+td{padding:4px 6px;border-bottom:1px solid #1b2a350d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.attack td{color:var(--alarm)}
+tr.drop td{color:#9aa7b0;text-decoration:line-through}
+tr.drop td:last-child{text-decoration:none;color:var(--flow);font-weight:700}
+td.v{font-family:"Segoe UI","Malgun Gothic",sans-serif;font-weight:700}
+
+/* 오른쪽: 탐지 */
+.score{display:flex;align-items:baseline;gap:8px}
+.score b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.score.bad b{color:var(--alarm)}
+.gauge{position:relative;height:10px;border-radius:5px;background:#1b2a3514;margin:6px 0 2px;overflow:hidden}
+.gauge i{position:absolute;inset:0 auto 0 0;width:calc(var(--v)*100%);background:var(--flow);transition:width .3s}
+.gauge.bad i{background:var(--alarm)}
+.gauge s{position:absolute;top:0;bottom:0;left:60%;width:2px;background:var(--ink)}
+.feat{margin-top:9px}
+.feat div{display:flex;justify-content:space-between;font-size:12.5px}
+.feat div b{font-variant-numeric:tabular-nums}
+.feat div small{color:var(--soft);font-size:11px;margin-left:4px;font-weight:400}
+.bar{position:relative;height:6px;border-radius:3px;background:#1b2a3512;margin-top:3px;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--v)*100%);background:var(--flow)}
+.feat.over b{color:var(--alarm)}.feat.over .bar i{background:var(--alarm)}
+.bar s{position:absolute;top:0;bottom:0;left:calc(var(--n)*100%);width:2px;background:#1b2a3566}
+.log{list-style:none;font-size:12.5px;max-height:220px;overflow:auto}
+.log li{padding:5px 0;border-bottom:1px solid var(--line);word-break:keep-all}
+.log li time{color:var(--soft);font:11.5px ui-monospace,Consolas,monospace;margin-right:6px}
+.log li.bad{color:var(--alarm)}
+.log li.ok{color:var(--flow);font-weight:700}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sum div{background:#1b2a3508;border-radius:10px;padding:8px 10px}
+.sum span{display:block;font-size:11.5px;color:var(--soft)}
+.sum b{font-size:18px;font-variant-numeric:tabular-nums}
+.sum b.bad{color:var(--alarm)}.sum b.ok{color:var(--flow)}
+canvas#rate{width:100%;height:90px;display:block;margin-top:6px}
+.rule{font:12px ui-monospace,Consolas,monospace;background:var(--ink);color:#d8f6f8;border-radius:8px;padding:8px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-all;display:none}
+.rule.on{display:block}
+
+@media(max-width:1180px){.wrap{grid-template-columns:1fr}.phases{flex-wrap:wrap}.ph{flex:1 1 30%}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>CAM GUARD<small>공격 시나리오 실험실</small></h1>
+  <a href="sample2.html">← 3D 대시보드</a>
+  <span class="note">통제된 환경의 시뮬레이션 · 값은 예시</span>
+</div>
+
+<div class="wrap">
+  <!-- 왼쪽: 시나리오 고르기 -->
+  <aside>
+    <div class="card">
+      <h2>시나리오</h2>
+      <p class="soft">카메라가 이미 공격받는 상황을 가정합니다. 고르고 재생을 누르세요.</p>
+      <div id="list"></div>
+    </div>
+    <div class="card">
+      <h2>실행</h2>
+      <div class="ctrl">
+        <button class="main" id="play">▶ 재생</button>
+        <button id="stop">■ 정지</button>
+      </div>
+      <div class="ctrl">
+        <button class="toggle" id="auto" aria-pressed="true">자동 차단 켜짐</button>
+        <button id="speed">속도 1×</button>
+      </div>
+      <p class="soft" style="margin-top:8px">자동 차단을 끄고 재생하면 막지 않았을 때 어떤 피해가 생기는지 볼 수 있습니다.</p>
+    </div>
+  </aside>
+
+  <!-- 가운데: 단계, 구성도, 패킷 -->
+  <main>
+    <div class="card">
+      <div class="phases" id="phases"></div>
+      <div id="phaseText">왼쪽에서 시나리오를 고르세요.</div>
+      <svg id="map" viewBox="0 0 900 430" aria-label="네트워크 구성도와 패킷 흐름">
+        <text class="zone" x="20" y="26">인터넷</text>
+        <text class="zone" x="440" y="26">집 안 (카메라 전용 Wi-Fi)</text>
+        <g id="links"></g>
+        <rect class="wall" id="wall" x="528" y="150" width="64" height="130" rx="12"/>
+        <g id="nodes"></g>
+        <g id="dots"></g>
+        <g id="fx"></g>
+      </svg>
+      <div class="legend">
+        <span><i style="background:var(--flow)"></i>정상 (영상 → 내 휴대폰)</span>
+        <span><i style="background:var(--alarm)"></i>공격 패킷</span>
+        <span><i style="background:var(--warn)"></i>응답·조회</span>
+        <span><i style="background:#9aa7b0"></i>게이트웨이에서 차단</span>
+      </div>
+    </div>
+    <div class="card tablebox">
+      <h2>패킷 캡처 <small style="font-weight:400;color:var(--soft)">게이트웨이가 본 최근 패킷</small></h2>
+      <table>
+        <colgroup><col style="width:52px"><col style="width:62px"><col style="width:120px"><col style="width:120px"><col style="width:58px"><col style="width:50px"><col><col style="width:52px"></colgroup>
+        <thead><tr><th>번호</th><th>시간</th><th>출발</th><th>도착</th><th>프로토콜</th><th>길이</th><th>내용</th><th>판정</th></tr></thead>
+        <tbody id="pkts"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- 오른쪽: 탐지와 대응 -->
+  <aside>
+    <div class="card">
+      <h2>이상 탐지</h2>
+      <div class="score" id="scoreBox"><b id="score">0.00</b><span class="soft">기준 0.60 · 최근 10초</span></div>
+      <div class="gauge" id="gauge"><i></i><s></s></div>
+      <div id="feats"></div>
+    </div>
+    <div class="card">
+      <h2>송수신 패킷 수</h2>
+      <canvas id="rate" width="600" height="180"></canvas>
+      <div class="legend"><span><i style="background:var(--alarm)"></i>카메라 → 바깥</span><span><i style="background:var(--warn)"></i>바깥 → 카메라</span><span><i style="background:var(--flow)"></i>카메라 → 내 휴대폰</span></div>
+    </div>
+    <div class="card">
+      <h2>대응 기록</h2>
+      <ul class="log" id="log"></ul>
+      <div class="rule" id="rule"></div>
+    </div>
+    <div class="card">
+      <h2>결과</h2>
+      <div class="sum">
+        <div><span>막은 패킷</span><b class="ok" id="sBlocked">0</b></div>
+        <div><span>밖으로 나간 양</span><b id="sOut">0 B</b></div>
+        <div><span>탐지까지</span><b id="sDetect">-</b></div>
+        <div><span>휴대폰 영상</span><b class="ok" id="sVideo">정상</b></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ================= 장치와 주소 ================= */
+const $ = id => document.getElementById(id);
+const IP = {
+  attacker:'203.0.113.45', c2:'198.51.100.23', files:'198.51.100.77', victim:'192.0.2.80', bots:'45.x.x.x',
+  router:'192.168.0.1', gateway:'192.168.50.1', camera:'192.168.50.192', phone:'192.168.50.20'
+};
+const NODES = {
+  attacker:{x:95,  y:75,  name:'공격자',        ext:true},
+  files:   {x:270, y:75,  name:'악성 파일 서버', ext:true},
+  c2:      {x:95,  y:215, name:'C2 서버',       ext:true, sub:'원격 조종'},
+  victim:  {x:95,  y:355, name:'피해 서버',     ext:true, sub:'디도스 대상'},
+  bots:    {x:270, y:355, name:'봇넷 (수백 대)', ext:true},
+  router:  {x:420, y:215, name:'공유기'},
+  gateway: {x:560, y:215, name:'게이트웨이',    sub:'Raspberry Pi'},
+  camera:  {x:790, y:110, name:'거실 카메라',   sub:'ESP32-CAM'},
+  phone:   {x:790, y:330, name:'내 휴대폰'}
+};
+const EXT = ['attacker', 'files', 'c2', 'victim', 'bots'];
+// 경로: 바깥 ↔ 카메라는 공유기와 게이트웨이를 지난다
+function route(from, to) {
+  const inside = n => n === 'camera' || n === 'phone';
+  if (inside(from) && inside(to)) return [from, 'gateway', to];
+  if (inside(from)) return [from, 'gateway', 'router', to];
+  if (inside(to)) return [from, 'router', 'gateway', to];
+  return [from, to];
+}
+
+/* ================= 시나리오 =================
+   flow: {from, to, pps(초당 패킷), len:[최소,최대], proto, info(i), cls:'attack'|'reply'|'normal', tag}
+   tag는 탐지 특징을 셀 때 쓴다: login(로그인 실패 응답), synIn(바깥에서 새 연결), fw(펌웨어 업로드),
+   dns(처음 보는 도메인), c2(비표준 포트 원격 접속), out(카메라 → 바깥 전송) */
+const CREDS = ['admin:admin', 'admin:12345', 'root:xc3511', 'admin:password', 'root:vizxv', 'admin:1111', 'root:888888', 'admin:admin1234', 'user:user', 'root:root'];
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const PORTS = [21, 22, 23, 80, 81, 443, 554, 2323, 8000, 8080, 8443, 8554, 9000, 37777];
+
+const P = {   // 재사용하는 단계들
+  recon: {name:'정찰', desc:'공격자가 카메라의 열린 포트를 찾습니다 (텔넷 23, 웹 80, 영상 554 등).', dur:5,
+    flows:[{from:'attacker', to:'camera', pps:4, len:[60, 60], proto:'TCP', cls:'attack', tag:'synIn', info:i => `SYN → ${PORTS[i % PORTS.length]}/tcp ${[23, 2323].includes(PORTS[i % PORTS.length]) ? '(텔넷)' : PORTS[i % PORTS.length] === 554 ? '(RTSP 영상)' : ''}`}],
+    harm:'열린 포트 발견: 80(웹 관리), 554(영상)'},
+  brute: {name:'무차별 대입', desc:'흔한 기본 비밀번호 목록으로 관리자 로그인을 계속 시도합니다.', dur:9,
+    flows:[{from:'attacker', to:'camera', pps:2.5, len:[310, 340], proto:'HTTP', cls:'attack', tag:'synIn', info:i => `POST /login  ${CREDS[i % CREDS.length]}`},
+           {from:'camera', to:'attacker', pps:2.5, len:[180, 180], proto:'HTTP', cls:'reply', tag:'login', info:() => 'HTTP 401 Unauthorized'}],
+    harm:'로그인 성공: admin / 1234 (기본 비밀번호)'},
+  upload: {name:'악성 펌웨어 업로드', desc:'탈취한 계정으로 관리자 페이지에 들어가 변조된 펌웨어를 올립니다.', dur:7,
+    flows:[{from:'attacker', to:'camera', pps:35, len:[1460, 1460], proto:'HTTP', cls:'attack', tag:'fw', info:i => `POST /update  firmware.bin (조각 ${i % 812 + 1}/812)`}],
+    harm:'카메라 재부팅 → 악성 펌웨어 실행'},
+  dropper: {name:'악성코드 내려받기', desc:'감염된 카메라가 처음 보는 도메인을 조회하고 추가 악성 파일을 받습니다.', dur:6,
+    flows:[{from:'camera', to:'router', pps:1.2, len:[78, 92], proto:'DNS', cls:'attack', tag:'dns', info:i => `A? ${['cnc.camupdate-cdn.net', 'dl.iot-patch.xyz', 'time.camupdate-cdn.net'][i % 3]}`},
+           {from:'camera', to:'files', pps:3, len:[120, 140], proto:'HTTP', cls:'attack', tag:'out', info:i => `GET /bins/arm7.${['bin', 'sh', 'cfg'][i % 3]}`},
+           {from:'files', to:'camera', pps:20, len:[1460, 1460], proto:'HTTP', cls:'reply', info:i => `200 OK  arm7.bin 조각 ${i + 1}`}],
+    harm:'봇 프로그램 설치 완료'},
+  c2: {name:'C2 접속', desc:'카메라가 조종 서버에 접속해 일정한 간격으로 신호를 보내고 명령을 기다립니다.', dur:9,
+    flows:[{from:'camera', to:'c2', pps:1.5, len:[66, 74], proto:'TCP', cls:'attack', tag:'c2', info:i => `6667/tcp 하트비트 #${i + 1} (간격 약 0.7초)`},
+           {from:'c2', to:'camera', pps:.35, len:[96, 140], proto:'TCP', cls:'reply', info:i => `명령 수신: ${['PING', 'SNAPSHOT', 'STREAM 30s', 'SCAN 192.168.50.0/24'][i % 4]}`}],
+    harm:'공격자가 카메라를 원격 조종할 수 있게 됨'},
+  exfil: {name:'영상 빼돌리기', desc:'C2 명령에 따라 카메라가 사진과 영상 조각을 조종 서버로 올립니다.', dur:8,
+    flows:[{from:'camera', to:'c2', pps:28, len:[1200, 1460], proto:'TCP', cls:'attack', tag:'out', info:i => `업로드 snap_${String(i).padStart(4, '0')}.jpg 조각`}],
+    harm:'거실 영상이 외부로 유출됨'},
+  ddosOut: {name:'디도스 공격 참여', desc:'명령을 받은 카메라가 피해 서버로 패킷을 쏟아 붓습니다 (UDP·SYN 플러드).', dur:9,
+    flows:[{from:'camera', to:'victim', pps:260, len:[512, 540], proto:'UDP', cls:'attack', tag:'out', info:() => `UDP 플러드 → 192.0.2.80:${rnd(1024, 65535)}`},
+           {from:'camera', to:'victim', pps:120, len:[60, 60], proto:'TCP', cls:'attack', tag:'out', info:() => `SYN 플러드 → 192.0.2.80:80 (출발 포트 ${rnd(1024, 65535)})`}],
+    harm:'우리 카메라가 다른 서버 공격에 이용됨'},
+  ddosIn: {name:'디도스 공격 받음', desc:'수백 대의 봇이 카메라 영상 포트로 연결 요청을 쏟아 붓습니다.', dur:10,
+    flows:[{from:'bots', to:'camera', pps:420, len:[60, 60], proto:'TCP', cls:'attack', tag:'synIn', info:() => `${rnd(45, 185)}.${rnd(1, 254)}.${rnd(1, 254)}.${rnd(1, 254)} SYN → 554/tcp`},
+           {from:'bots', to:'camera', pps:150, len:[1000, 1200], proto:'UDP', cls:'attack', tag:'synIn', info:() => `${rnd(45, 185)}.${rnd(1, 254)}.${rnd(1, 254)}.${rnd(1, 254)} UDP → 8554`}],
+    harm:'카메라가 과부하로 영상 전송 중단', starve:true}
+};
+
+const SCENARIOS = [
+  {id:'brute', kind:'침입', name:'무차별 대입 공격', line:'기본 비밀번호 목록으로 관리자 로그인을 반복 시도',
+   phases:[P.recon, P.brute], block:{type:'src', label:'공격자 주소 차단'}, features:['login', 'synIn', 'out', 'c2']},
+  {id:'firmware', kind:'감염', name:'악성 펌웨어 감염', line:'탈취한 계정으로 변조 펌웨어를 올리고 악성코드를 받아 옴',
+   phases:[P.upload, P.dropper, P.c2], block:{type:'src', label:'업로드한 주소 차단 + 카메라 격리', quarantine:true}, features:['fw', 'dns', 'c2', 'out']},
+  {id:'c2', kind:'원격 제어', name:'원격 제어 (C2)', line:'이미 감염된 카메라가 조종 서버의 명령을 받고 영상을 올림',
+   phases:[P.c2, P.exfil], block:{type:'quarantine', label:'카메라 격리 (내 휴대폰만 허용)'}, features:['c2', 'out', 'dns', 'synIn']},
+  {id:'ddosOut', kind:'디도스', name:'디도스 공격 참여', line:'감염된 카메라가 다른 서버를 공격하는 봇으로 쓰임',
+   phases:[P.c2, P.ddosOut], block:{type:'quarantine', label:'카메라 격리 (내 휴대폰만 허용)'}, features:['out', 'c2', 'synIn', 'dns']},
+  {id:'ddosIn', kind:'디도스', name:'디도스 공격 받음', line:'봇넷이 카메라에 연결 요청을 쏟아 부어 영상이 끊김',
+   phases:[P.ddosIn], block:{type:'ddos', label:'바깥 연결 속도 제한 + 출처 차단'}, features:['synIn', 'out', 'login', 'c2']},
+  {id:'mirai', kind:'전체 흐름', name:'봇넷 감염 전체 흐름', line:'정찰 → 무차별 대입 → 펌웨어 감염 → C2 → 디도스 참여까지 한 번에',
+   phases:[P.recon, P.brute, P.upload, P.c2, P.ddosOut], block:{type:'src', label:'공격자 주소 차단', quarantine:true}, features:['synIn', 'login', 'fw', 'c2', 'out']}
+];
+
+// 탐지 특징: 최근 10초 값, 평소 최대, 공격 기준값
+const FEATURES = {
+  login:{name:'로그인 실패',          unit:'번',  normal:1,  ref:12},
+  synIn:{name:'바깥에서 새 연결 시도', unit:'개',  normal:3,  ref:60},
+  fw:   {name:'바깥에서 올린 파일',    unit:'KB',  normal:0,  ref:300},
+  dns:  {name:'처음 보는 도메인 조회', unit:'번',  normal:0,  ref:5},
+  c2:   {name:'비표준 포트 원격 접속', unit:'번',  normal:0,  ref:8},
+  out:  {name:'카메라 → 낯선 곳 전송', unit:'KB',  normal:5,  ref:250}
+};
+
+/* ================= 상태 ================= */
+let sc = SCENARIOS[0], running = false, auto = true, speed = 1;
+let simT = 0, phaseIdx = -1, phaseT = 0, records = [], seq = 0, blocked = null, detectedAt = null;
+let counts = new Map(), stats = {}, rateHist = [], flowsAcc = new Map(), harmed = [], ended = false;
+
+/* ================= 그리기: 구성도 ================= */
+const svgNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.append(e); return e; };
+const LINKS = [['attacker', 'router'], ['files', 'router'], ['c2', 'router'], ['victim', 'router'], ['bots', 'router'], ['router', 'gateway'], ['gateway', 'camera'], ['gateway', 'phone']];
+LINKS.forEach(([a, b]) => el('line', {class:'link', x1:NODES[a].x, y1:NODES[a].y, x2:NODES[b].x, y2:NODES[b].y}, $('links')));
+const nodeEls = {};
+for (const [id, n] of Object.entries(NODES)) {
+  const g = el('g', {class:'node' + (n.ext ? ' ext' : ''), transform:`translate(${n.x},${n.y})`}, $('nodes'));
+  el('rect', {x:-70, y:-32, width:140, height:64, rx:10}, g);
+  el('text', {y:-8}, g).textContent = n.name;
+  el('text', {class:'ip', y:9}, g).textContent = IP[id];
+  const st = el('text', {class:'st', y:25}, g);
+  st.textContent = n.sub || '';
+  st.setAttribute('class', 'ip');
+  nodeEls[id] = {g, st};
+}
+function nodeState(id, cls, text) {
+  const e = nodeEls[id];
+  e.g.setAttribute('class', 'node' + (NODES[id].ext ? ' ext' : '') + (cls ? ' ' + cls : ''));
+  e.st.textContent = text ?? (NODES[id].sub || '');
+  e.st.setAttribute('class', cls === 'hot' ? 'st' : 'ip');
+}
+
+/* 패킷 점: 경로를 따라 움직이고, 차단되면 게이트웨이에서 터진다 */
+const dots = [];
+function spawnDot(flow, dropped) {
+  if (dots.length > 160) return;
+  const path = route(flow.from, flow.to).map(n => NODES[n]);
+  const color = dropped ? '#9aa7b0' : flow.cls === 'attack' ? '#c93a17' : flow.cls === 'reply' ? '#b7791f' : '#0b7a86';
+  const r = flow.cls === 'normal' ? 3.2 : 4.2;
+  const c = el('circle', {r, fill:color}, $('dots'));
+  const stopAt = dropped ? route(flow.from, flow.to).indexOf('gateway') : path.length - 1;
+  dots.push({c, path, seg:0, t:0, stopAt, dropped});
+}
+function burst(x, y) {
+  const g = el('g', {transform:`translate(${x},${y})`}, $('fx'));
+  el('path', {class:'x', d:'M-7-7 7 7M7-7-7 7', stroke:'#c93a17', 'stroke-width':3.5, 'stroke-linecap':'round'}, g);
+  g.animate([{opacity:1, transform:`translate(${x}px,${y}px) scale(.6)`}, {opacity:0, transform:`translate(${x}px,${y}px) scale(1.6)`}], {duration:600}).onfinish = () => g.remove();
+}
+let lastFrame = performance.now();
+function animate(now) {
+  const dt = Math.min(.05, (now - lastFrame) / 1000) * speed;
+  lastFrame = now;
+  for (let i = dots.length - 1; i >= 0; i--) {
+    const d = dots[i];
+    const a = d.path[d.seg], b = d.path[d.seg + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    d.t += dt * 520 / len;
+    if (d.t >= 1) { d.seg++; d.t = 0; }
+    if (d.seg >= d.stopAt) {
+      if (d.dropped) burst(d.path[d.stopAt].x - 30 * Math.sign(d.path[d.stopAt].x - d.path[d.stopAt - 1].x), d.path[d.stopAt].y);
+      d.c.remove(); dots.splice(i, 1); continue;
+    }
+    const p = d.path[d.seg], q = d.path[d.seg + 1];
+    d.c.setAttribute('cx', p.x + (q.x - p.x) * d.t);
+    d.c.setAttribute('cy', p.y + (q.y - p.y) * d.t);
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+/* ================= 시뮬레이션 ================= */
+const NORMAL_FLOWS = [
+  {from:'camera', to:'phone', pps:30, len:[1100, 1400], proto:'RTP', cls:'normal', info:i => `영상 프레임 ${i}`},
+  {from:'phone', to:'camera', pps:1, len:[80, 90], proto:'RTCP', cls:'normal', info:() => '수신 보고'}
+];
+const clockStr = t => { const s = Math.floor(t); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`; };
+
+function isDropped(flow) {
+  if (!blocked) return false;
+  const ext = n => EXT.includes(n) || n === 'router';
+  const fromOut = ext(flow.from), toOut = ext(flow.to);
+  if (flow.cls === 'normal') return false;
+  if (blocked.type === 'src') return flow.from === 'attacker' || flow.to === 'attacker' || (blocked.quarantine && (fromOut || toOut));
+  if (blocked.type === 'quarantine') return fromOut || toOut;
+  if (blocked.type === 'ddos') return flow.from === 'bots';
+  return false;
+}
+
+function emit(flow, i) {
+  const dropped = isDropped(flow);
+  const len = rnd(flow.len[0], flow.len[1]);
+  const rec = {n:++seq, t:simT, src:flow.from, dst:flow.to, proto:flow.proto, len, info:flow.info(i), cls:flow.cls, tag:flow.tag, dropped};
+  records.push(rec);
+  if (dropped) stats.blocked++;
+  else {
+    if (flow.from === 'camera' && EXT.concat('router').includes(flow.to)) stats.out += len;
+    if (flow.from === 'camera' && flow.to === 'phone') stats.video += len;
+  }
+  // 점은 너무 많으면 일부만 그린다
+  const visible = flow.pps <= 12 || Math.random() < 12 / flow.pps;
+  if (visible) spawnDot(flow, dropped);
+}
+
+function activeFlows() {
+  const ph = sc.phases[phaseIdx];
+  const flows = [...NORMAL_FLOWS];
+  if (ph && !ph.cut) flows.push(...ph.flows);
+  return flows;
+}
+
+function step(dt) {
+  if (!running) return;
+  if (Math.floor(simT + dt) > Math.floor(simT)) sampleRate();   // 시뮬레이션 1초마다 그래프 한 점
+  simT += dt; phaseT += dt;
+  const ph = sc.phases[phaseIdx];
+  // 디도스를 받으면 영상이 굶는다 (차단 전까지)
+  const starving = ph && ph.starve && !blocked;
+  for (const f of activeFlows()) {
+    const key = f;
+    let acc = (flowsAcc.get(key) || 0) + f.pps * dt * (f.cls === 'normal' && f.from === 'camera' && starving ? .15 : 1);
+    let i = counts.get(f) || 0;
+    while (acc >= 1) { acc--; emit(f, i++); }
+    counts.set(f, i);
+    flowsAcc.set(key, acc);
+  }
+  if (ph && phaseT >= ph.dur) nextPhase();
+  // 오래된 기록 정리 (30초)
+  while (records.length && simT - records[0].t > 30) records.shift();
+}
+
+function nextPhase() {
+  const prev = sc.phases[phaseIdx];
+  if (prev && !prev.cut && !blocked && prev.harm) { harmed.push(phaseIdx); log(`피해: ${prev.harm}`, 'bad'); }
+  phaseIdx++; phaseT = 0;
+  if (phaseIdx >= sc.phases.length) return finish();
+  const ph = sc.phases[phaseIdx];
+  // 이미 차단됐으면 다음 단계는 일어나지 못한다 (공격 경로가 끊김)
+  if (blocked) { ph.cut = true; log(`${ph.name}: 차단으로 진행하지 못함`, 'ok'); phaseT = ph.dur - 1.2; }
+  else log(`${ph.name} 시작`, 'bad');
+  paintPhases();
+}
+
+function finish() {
+  running = false; ended = true;
+  $('play').textContent = '▶ 다시 재생';
+  log(blocked ? `끝: ${harmed.length ? '일부 피해 후 ' : ''}차단으로 공격이 멈췄습니다.` : `끝: 막지 않아 피해 ${harmed.length}건이 생겼습니다.`, blocked ? 'ok' : 'bad');
+  paintPhases(); paintMap();
+}
+
+/* ================= 탐지 ================= */
+function features() {
+  const win = records.filter(r => simT - r.t <= 10 && !r.dropped);
+  const v = {login:0, synIn:0, fw:0, dns:0, c2:0, out:0};
+  for (const r of win) {
+    if (r.tag === 'login') v.login++;
+    if (r.tag === 'synIn') v.synIn++;
+    if (r.tag === 'fw') v.fw += r.len / 1000;
+    if (r.tag === 'dns') v.dns++;
+    if (r.tag === 'c2') v.c2++;
+    if (r.tag === 'out') v.out += r.len / 1000;
+  }
+  return v;
+}
+let score = .3;
+function detect() {
+  const v = features();
+  let top = 0, topKey = null;
+  for (const k of Object.keys(v)) {
+    const f = FEATURES[k];
+    const s = Math.max(0, Math.min(1, (v[k] - f.normal) / (f.ref - f.normal)));
+    if (s > top) { top = s; topKey = k; }
+  }
+  const target = .28 + .72 * top + (Math.random() - .5) * .03;
+  score += (target - score) * .35;
+  if (running && score >= .6 && !detectedAt && phaseIdx >= 0) {
+    detectedAt = simT;
+    const f = FEATURES[topKey];
+    log(`이상 감지: ${f.name} ${Math.round(v[topKey])}${f.unit} (평소 ${f.normal}${f.unit} 이하)`, 'bad');
+    if (auto) setTimeout(applyBlock, 400 / speed);
+    else log('자동 차단이 꺼져 있어 경고만 남깁니다.', 'bad');
+  }
+  return v;
+}
+function applyBlock() {
+  if (!running || blocked) return;
+  blocked = {...sc.block};
+  const rules = {
+    src: `iptables -I CAMGUARD -s ${IP.attacker} -j DROP\niptables -I CAMGUARD -d ${IP.attacker} -j DROP`,
+    quarantine: `# 카메라 격리: 내 휴대폰 외 송수신 차단\niptables -I CAMGUARD -s ${IP.camera} ! -d ${IP.phone} -j DROP\niptables -I CAMGUARD -d ${IP.camera} ! -s ${IP.phone} -j DROP`,
+    ddos: `# 바깥 → 카메라 새 연결 속도 제한, 넘치는 출처 차단\niptables -I CAMGUARD -d ${IP.camera} -p tcp --syn -m hashlimit --hashlimit-above 5/sec --hashlimit-mode srcip --hashlimit-name cam -j DROP\niptables -I CAMGUARD -d ${IP.camera} -p udp -m limit --limit 50/sec -j ACCEPT`
+  };
+  let text = rules[blocked.type];
+  if (blocked.quarantine && blocked.type === 'src') text += '\n' + rules.quarantine;
+  $('rule').textContent = text;
+  $('rule').classList.add('on');
+  log(`차단 규칙 적용: ${blocked.label} (${(simT - detectedAt).toFixed(1)}초 뒤)`, 'ok');
+}
+
+/* ================= 화면 갱신 ================= */
+function log(text, cls = '') {
+  const li = document.createElement('li');
+  li.className = cls;
+  li.innerHTML = `<time>${clockStr(simT)}</time>${text}`;
+  $('log').prepend(li);
+}
+function paintPhases() {
+  $('phases').innerHTML = sc.phases.map((p, i) => {
+    const cls = p.cut ? 'skip' : i === phaseIdx && running ? (blocked ? 'stop' : 'now') : harmed.includes(i) ? 'harm' : i < phaseIdx ? (blocked ? 'stop' : 'done') : '';
+    return `<div class="ph ${cls}"><b>${i + 1}. ${p.name}</b><span>${p.cut ? '진행 못 함' : harmed.includes(i) ? p.harm : `${p.dur}초`}</span></div>`;
+  }).join('');
+  const ph = sc.phases[phaseIdx];
+  $('phaseText').innerHTML = !ph ? (ended ? (blocked ? '<b>공격이 막혔습니다.</b> 내 휴대폰 영상은 계속 나갑니다.' : '<b>막지 않았습니다.</b> 위 빨간 단계가 실제로 생긴 피해입니다.') : sc.line)
+    : `<b>${ph.name}</b> · ${ph.desc}`;
+}
+function paintMap() {
+  for (const id of Object.keys(NODES)) nodeState(id, '');
+  const ph = sc.phases[phaseIdx];
+  if (running && ph && !ph.cut) {
+    for (const f of ph.flows) if (f.cls === 'attack') { nodeState(f.from, 'hot', f.from === 'camera' ? '감염됨' : '공격 중'); if (EXT.includes(f.to)) nodeState(f.to, 'hot', f.to === 'victim' ? '공격받는 중' : NODES[f.to].sub ? NODES[f.to].sub : '통신 중'); }
+    if (ph.flows.some(f => f.to === 'camera' && f.cls === 'attack')) nodeState('camera', 'hot', '공격받는 중');
+  }
+  if (harmed.length && !blocked) nodeState('camera', 'hot', '피해 발생');
+  if (blocked) { nodeState('gateway', 'ok', '차단 중'); if (blocked.type === 'quarantine' || blocked.quarantine) nodeState('camera', 'cut', '격리됨');
+    if (blocked.type === 'ddos') nodeState('camera', 'ok', '보호 중'); }
+  $('wall').classList.toggle('on', !!blocked);
+}
+const fmtBytes = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? (b / 1e3).toFixed(0) + ' KB' : b + ' B';
+const NAME = id => ({attacker:IP.attacker, files:IP.files, c2:IP.c2, victim:IP.victim, bots:'봇넷', router:IP.router, gateway:IP.gateway, camera:IP.camera, phone:IP.phone})[id];
+
+function paint() {
+  const v = detect();
+  // 점수
+  const bad = score >= .6;
+  $('score').textContent = score.toFixed(2);
+  $('scoreBox').className = 'score' + (bad ? ' bad' : '');
+  $('gauge').className = 'gauge' + (bad ? ' bad' : '');
+  $('gauge').style.setProperty('--v', Math.min(1, score));
+  // 특징 막대
+  $('feats').innerHTML = sc.features.map(k => {
+    const f = FEATURES[k], val = v[k], max = f.ref * 1.25;
+    return `<div class="feat ${val > f.normal + (f.ref - f.normal) * .47 ? 'over' : ''}"><div><span>${f.name}</span><b>${Math.round(val)}${f.unit}<small>평소 ${f.normal}${f.unit} 이하</small></b></div>
+      <div class="bar" style="--v:${Math.min(1, val / max)};--n:${f.normal / max}"><i></i><s></s></div></div>`;
+  }).join('');
+  // 패킷 표 (공격 패킷 위주, 정상은 가끔)
+  const rows = [];
+  for (let i = records.length - 1; i >= 0 && rows.length < 14; i--) {
+    const r = records[i];
+    if (r.cls === 'normal' && r.n % 9) continue;
+    rows.push(`<tr class="${r.dropped ? 'drop' : r.cls === 'normal' ? '' : 'attack'}"><td>${r.n}</td><td>${clockStr(r.t)}</td><td>${NAME(r.src)}</td><td>${NAME(r.dst)}</td><td>${r.proto}</td><td>${r.len}</td><td>${r.info}</td><td class="v">${r.dropped ? '차단' : r.cls === 'normal' ? '허용' : detectedAt ? '의심' : '-'}</td></tr>`);
+  }
+  $('pkts').innerHTML = rows.join('');
+  // 결과
+  $('sBlocked').textContent = stats.blocked.toLocaleString();
+  $('sOut').textContent = fmtBytes(stats.out);
+  $('sOut').className = stats.out > 20000 ? 'bad' : '';
+  $('sDetect').textContent = detectedAt != null ? `${detectedAt.toFixed(1)}초` : '-';
+  const ph = sc.phases[phaseIdx];
+  const starving = running && ph && ph.starve && !blocked;
+  $('sVideo').textContent = starving ? '끊김' : '정상';
+  $('sVideo').className = starving ? 'bad' : 'ok';
+  paintMap();
+  drawRate();
+}
+
+// 1초마다 송수신 패킷 수를 쌓아 그린다
+function sampleRate() {
+  const last = records.filter(r => simT - r.t <= 1 && !r.dropped);
+  const outN = last.filter(r => r.src === 'camera' && r.dst !== 'phone').length;
+  const inN = last.filter(r => r.dst === 'camera' && r.src !== 'phone').length;
+  const vid = last.filter(r => r.src === 'camera' && r.dst === 'phone').length;
+  rateHist.push([outN, inN, vid]);
+  if (rateHist.length > 40) rateHist.shift();
+}
+function drawRate() {
+  const c = $('rate'), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const max = Math.max(50, ...rateHist.flat()) * 1.1;
+  g.strokeStyle = '#1b2a3514'; g.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, H * i / 4); g.lineTo(W, H * i / 4); g.stroke(); }
+  ['#c93a17', '#b7791f', '#0b7a86'].forEach((color, k) => {
+    g.strokeStyle = color; g.lineWidth = 3; g.beginPath();
+    rateHist.forEach((r, i) => { const x = W - (rateHist.length - 1 - i) * (W / 39), y = H - 6 - (H - 12) * r[k] / max; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke();
+  });
+  g.fillStyle = '#5a6b77'; g.font = '20px Segoe UI, Malgun Gothic';
+  g.fillText(`최대 ${Math.round(max / 1.1)}개/초`, 8, 22);
+}
+
+/* ================= 조작 ================= */
+function reset() {
+  running = false; ended = false;
+  simT = 0; phaseIdx = -1; phaseT = 0; records = []; seq = 0; blocked = null; detectedAt = null; score = .3;
+  counts = new Map(); stats = {blocked:0, out:0, video:0}; rateHist = []; flowsAcc = new Map(); harmed = [];
+  sc.phases.forEach(p => delete p.cut);
+  dots.splice(0).forEach(d => d.c.remove());
+  $('log').innerHTML = ''; $('rule').classList.remove('on');
+  $('play').textContent = '▶ 재생';
+  paintPhases(); paint();
+}
+function start() {
+  reset();
+  running = true;
+  log(`${sc.name} 재생 시작 · 자동 차단 ${auto ? '켜짐' : '꺼짐'}`);
+  $('play').textContent = '재생 중…';
+  // 처음 2초는 평소 통신만 보여 준다
+  setTimeout(() => { if (running && phaseIdx < 0) nextPhase(); }, 2000 / speed);
+}
+function choose(id) {
+  sc = SCENARIOS.find(s => s.id === id);
+  document.querySelectorAll('.sc').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  reset();
+}
+$('list').innerHTML = SCENARIOS.map(s => `<button class="sc" data-id="${s.id}" aria-pressed="false"><b><i>${s.kind}</i>${s.name}</b><span>${s.line}</span></button>`).join('');
+$('list').onclick = e => { const b = e.target.closest('.sc'); if (b) choose(b.dataset.id); };
+$('play').onclick = () => { if (!running) start(); };
+$('stop').onclick = () => { if (running) { running = false; log('정지'); $('play').textContent = '▶ 다시 재생'; paintPhases(); } };
+$('auto').onclick = () => { auto = !auto; $('auto').setAttribute('aria-pressed', auto); $('auto').textContent = `자동 차단 ${auto ? '켜짐' : '꺼짐'}`; };
+$('speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? .5 : 1; $('speed').textContent = `속도 ${speed}×`; };
+
+setInterval(() => step(.1 * speed), 100);
+setInterval(paint, 250);
+choose(new URLSearchParams(location.search).get('s') || 'brute');
+</script>
+</body>
+</html>
