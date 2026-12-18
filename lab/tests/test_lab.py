@@ -75,5 +75,20 @@ class DetectAndBlock(unittest.TestCase):
         self.assertFalse(lab.firewall.blocked)
 
 
+class Devices(unittest.TestCase):
+    def test_device_values_from_traffic(self):
+        lab = Lab(load(), mock=True)
+        lab.run_background()
+        time.sleep(2.5)
+        d = lab.devices()
+        lab.stop_event.set()
+        self.assertTrue(d["camera"]["online"])
+        self.assertGreater(d["camera"]["mbps"], 0)
+        self.assertEqual(d["camera"]["share_other"], 0)        # 평소에는 휴대폰으로만
+        self.assertGreater(d["phone"]["mbps"], 0)
+        self.assertEqual(len(d["camera"]["hourly"]), 12)
+        self.assertIn("192.168.50.192", [x["ip"] for x in d["router"]["devices"]])
+
+
 if __name__ == "__main__":
     unittest.main()

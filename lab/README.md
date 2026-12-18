@@ -24,7 +24,7 @@ python -m camguard_lab.server --mock
 ```
 - 실시간 탐지 화면(녹화용): `http://localhost:8000/live.html`
   공격 시작·이상 감지·차단 시각(밀리초), 감지까지/차단까지 걸린 시간, 실시간 기록, 패킷 표, 점수 그래프, 적용한 iptables 규칙.
-- 3D 대시보드: `http://localhost:8000/sample2.html`
+- 3D 대시보드: `http://localhost:8000/sample2.html` (Pi 주소로 열면 카메라·게이트웨이·공유기·휴대폰 화면이 `/api/devices`의 실제 값으로 바뀐다)
 
 모의 모드에서는 방화벽 명령을 실행하지 않고 기록만 한다. 모든 사건은 `lab/logs/날짜.jsonl`에 남고, 화면의 "기록 내려받기"로도 받을 수 있다.
 
