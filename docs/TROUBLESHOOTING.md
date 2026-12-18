@@ -64,6 +64,15 @@
 - **원인**: OneDrive가 동기화 중인 폴더라 일반 삭제 명령이 막힘.
 - **해결 방법**: Windows 휴지통으로 보내는 방식으로 지움 (휴지통에서 복원 가능). 이런 문제 때문에 저장소는 OneDrive 밖(`%USERPROFILE%\CAMGUARD`)에 두기로 함. (해결)
 
+## 9. Windows PowerShell에서 Tailscale 설치 명령 실패 ("'sh' 용어가 ... 인식되지 않습니다")
+- **날짜**: 2026-12-18
+- **문제**: PowerShell에서 `curl -fsSL https://tailscale.com/install.sh | sh` 실행 시 `sh`를 찾을 수 없다는 오류(CommandNotFoundException).
+- **원인**: 이 명령은 리눅스(라즈베리파이)용 설치 스크립트임. Windows PowerShell에는 `sh`가 없음.
+- **해결 방법**:
+  - Windows PC: https://tailscale.com/download/windows 에서 설치하거나 `winget install Tailscale.Tailscale`
+  - 라즈베리파이: 라즈베리파이 터미널(SSH 접속 포함)에서 `curl -fsSL https://tailscale.com/install.sh | sh` 실행
+  - 교훈: 명령어를 실행하기 전에 그게 **어느 기기용(Windows / 라즈베리파이)** 인지 먼저 확인
+
 ## 참고: Claude Code 대화에서 `/codex:` 명령이 안 보일 때
 - 원인: 플러그인은 대화가 시작될 때 읽어 들임. 설치 전에 열려 있던 대화에서는 안 보일 수 있음.
 - 해결: 새 대화를 열거나 `/reload-plugins`를 입력.
